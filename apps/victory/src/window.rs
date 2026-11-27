@@ -1,4 +1,4 @@
-//! The window of the native macOS host: an `NSWindow` (1920x1080 content, "the emulator") whose view
+//! The window of the native macOS host: an `NSWindow` (1920x1080 content, "Americas Native mac") whose view
 //! is the `CAMetalLayer` the GPU presents into, driven by an AppKit event loop on the process
 //! main thread while the title runs on its own threads. Closing the window ends the process.
 //!
@@ -77,7 +77,7 @@ unsafe fn open(layer: *mut std::ffi::c_void) -> Result<Retained<AnyObject>> {
         let menu: Retained<AnyObject> = msg_send![class!(NSMenu), new];
         let quit: Retained<AnyObject> = msg_send![
             msg_send![class!(NSMenuItem), alloc],
-            initWithTitle: &*NSString::from_str("Quit the emulator"),
+            initWithTitle: &*NSString::from_str("Quit Americas Native mac"),
             action: objc2::sel!(terminate:),
             keyEquivalent: &*NSString::from_str("q")
         ];
@@ -97,7 +97,7 @@ unsafe fn open(layer: *mut std::ffi::c_void) -> Result<Retained<AnyObject>> {
             backing: 2usize,
             defer: Bool::NO
         ];
-        let _: () = msg_send![&*window, setTitle: &*NSString::from_str("the emulator")];
+        let _: () = msg_send![&*window, setTitle: &*NSString::from_str("Americas Native mac")];
         // The view hosts our layer: set the layer first, then ask for layers.
         let view: *mut AnyObject = msg_send![&*window, contentView];
         let layer = layer.cast::<AnyObject>();
@@ -396,7 +396,7 @@ impl Hud {
         let per = |v: u64, was: u64| if n > 0 { v.saturating_sub(was) as f64 / n as f64 } else { 0.0 };
         let title = if n > 0 {
             format!(
-                "the emulator — {:.1} fps · {:.1} ms · GPU {:.1} ms · {:.0} draws · {:.0} dropped · frame {frames}",
+                "Americas Native mac — {:.1} fps · {:.1} ms · GPU {:.1} ms · {:.0} draws · {:.0} dropped · frame {frames}",
                 n as f64 / elapsed,
                 elapsed * 1e3 / n as f64,
                 gpu_us as f64 / 1e3 / n as f64,
@@ -404,7 +404,7 @@ impl Hud {
                 per(dropped, self.last.2),
             )
         } else {
-            format!("the emulator — no frame in {elapsed:.1} s · frame {frames}")
+            format!("Americas Native mac — no frame in {elapsed:.1} s · frame {frames}")
         };
         self.last = (frames, draws, dropped);
         self.since = std::time::Instant::now();
