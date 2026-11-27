@@ -218,7 +218,9 @@ impl Drop for Mapping {
 #[cfg(target_os = "macos")]
 fn mmap_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var_os("VICTORY_DSTORAGE_MMAP").is_some())
+    *ENABLED.get_or_init(|| {
+        !matches!(std::env::var("VICTORY_DSTORAGE_MMAP").as_deref(), Ok("0"))
+    })
 }
 
 /// Small reads served from a mapping, and those that fell back to `pread`, since the last summary.
