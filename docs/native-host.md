@@ -50,7 +50,9 @@ Setup prerequisites and its build are stubbed; no game or SDK files are needed.
 WASAPI shared-mode output (`host_posix/wasapi.rs`) feeds a ring that CoreAudio pulls from in 10 ms
 passes. The client buffer holds at least eight periods (80 ms) and the device queue keeps six
 buffers (60 ms), so a late `ReleaseBuffer`, common while the title is loading, does not leave the
-ring empty and play a short silence.
+ring empty and play a short silence. `VICTORY_WASAPI_TRACE=1` adds a per-second line with how many
+released frames were explicitly silent, carried nonzero samples, or arrived with all-zero samples
+(from the spatial stream, which has no `ReleaseBuffer` call).
 
 Run the tests with:
 

@@ -20,8 +20,8 @@ use std::collections::{HashSet, VecDeque};
 use std::ffi::c_void;
 use std::fs::File;
 use std::io::{Seek, SeekFrom, Write};
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::Instant;
 
 use victory_gpu::clock;
@@ -262,6 +262,9 @@ pub struct Shared {
     format: Format,
     buffer_frames: usize,
     period: usize,
+    /// Payload accounting for `VICTORY_WASAPI_TRACE`, reset by the log line.
+    silent_frames: AtomicU64,
+    live_frames: AtomicU64,
     /// The buffer the title writes into between `GetBuffer` and
     /// `ReleaseBuffer`, and how many frames it asked for.
     staging: Mutex<(Vec<u8>, Option<usize>)>,
@@ -284,6 +287,8 @@ impl Shared {
             format,
             buffer_frames,
             period,
+            silent_frames: AtomicU64::new(0),
+            live_frames: AtomicU64::new(0),
             staging: Mutex::new((vec![0; buffer_frames * format.frame_bytes()], None)),
         })
     }
@@ -324,6 +329,11 @@ impl Shared {
             out
         };
         drop(staging);
+        if flags & BUFFERFLAGS_SILENT != 0 {
+            self.silent_frames.fetch_add(frames as u64, Ordering::Relaxed);
+        } else if stereo.iter().any(|s| *s != 0.0) {
+            self.live_frames.fetch_add(frames as u64, Ordering::Relaxed);
+        }
         self.push(&stereo);
         S_OK
     }
@@ -360,6 +370,19 @@ impl Shared {
                     peak = state.peak,
                     padding = state.ring.frames(),
                     "WASAPI: render client released frames in the last second"
+                );
+            }
+            static TRACE: OnceLock<bool> = OnceLock::new();
+            if *TRACE.get_or_init(|| {
+                std::env::var_os("VICTORY_WASAPI_TRACE").is_some_and(|v| v != "0")
+            }) {
+                let silent = self.silent_frames.swap(0, Ordering::Relaxed);
+                let live = self.live_frames.swap(0, Ordering::Relaxed);
+                tracing::info!(
+                    silent,
+                    live,
+                    zero = state.released.saturating_sub(silent + live),
+                    "WASAPI: payload in the last second"
                 );
             }
             (state.released, state.peak, state.logged) = (0, 0.0, Instant::now());
