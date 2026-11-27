@@ -792,7 +792,9 @@ fn initialize(
     let period = (format.rate / 100) as usize;
     let requested =
         (duration.max(0) as u128 * u128::from(format.rate)).div_ceil(10_000_000) as usize;
-    let frames = requested.max(period * 2);
+    // Eight periods (80 ms at 48 kHz) of slack: a title thread held up by loading or by the
+    // GPU lock used to leave the device's ring empty and play a short silence.
+    let frames = requested.max(period * 8);
     let shared = Shared::new(format, frames, period);
     let render = shared.clone();
     let output = open(

@@ -48,8 +48,9 @@ Setup prerequisites and its build are stubbed; no game or SDK files are needed.
 | Remaining Win32 call sites in `victory-hle` and `victory-gpu` moved to the seam | Not started |
 
 WASAPI shared-mode output (`host_posix/wasapi.rs`) feeds a ring that CoreAudio pulls from in 10 ms
-passes. The device queue keeps six buffers (60 ms) so a late `ReleaseBuffer`, common while the
-title is loading, does not leave the ring empty and play a short silence.
+passes. The client buffer holds at least eight periods (80 ms) and the device queue keeps six
+buffers (60 ms), so a late `ReleaseBuffer`, common while the title is loading, does not leave the
+ring empty and play a short silence.
 
 Run the tests with:
 
