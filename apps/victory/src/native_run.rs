@@ -287,7 +287,15 @@ pub fn run(
     let _ = victory_gpu::shader_cache::use_native_shader_cache(
         native_shader_cache,
     );
-    let _ = victory_gpu::native_graphics_cache::use_cache(cfg.cache_subdir("native-graphics")?);
+    // The inferred graphics container is rebuilt from shader sources, so it
+    // belongs in the temporary half. Keep the previous folder when the
+    // dedicated cache is disabled or could not be opened.
+    let native_graphics_cache =
+        match victory_core::resource_cache::ResourceCache::temporary_subdir("native-graphics") {
+            Some(dir) => dir,
+            None => cfg.cache_subdir("native-graphics")?,
+        };
+    let _ = victory_gpu::native_graphics_cache::use_cache(native_graphics_cache);
     let manifest =
         std::fs::read_to_string(title_dir.join("MicrosoftGame.config")).unwrap_or_default();
     let title = victory_hle::runtime::Title::from_manifest(&manifest);

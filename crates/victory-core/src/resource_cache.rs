@@ -9,7 +9,7 @@
 use std::env;
 use std::ffi::OsStr;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 #[cfg(target_os = "macos")]
 use std::sync::Once;
 use std::sync::OnceLock;
@@ -28,6 +28,10 @@ pub const TEMPORARY_DIR: &str = "temporary";
 /// Sixty percent of free space, less this margin for changes made meanwhile.
 pub const SAFETY_MARGIN_BYTES: u64 = 512 * 1024 * 1024;
 const BUDGET_PERCENT: u128 = 60;
+
+/// The cache opened by this process, if any. Later phases ask for a scoped
+/// folder instead of keeping their own copy of the root.
+static ACTIVE: OnceLock<Option<ResourceCache>> = OnceLock::new();
 
 #[cfg(target_os = "macos")]
 #[derive(Clone)]
@@ -222,6 +226,7 @@ impl ResourceCache {
             budget_bytes,
             index,
         };
+        let _ = ACTIVE.set(Some(cache.clone()));
         tracing::info!(
             root = %cache.root.display(),
             version = cache.version,
@@ -230,6 +235,24 @@ impl ResourceCache {
             "resource cache"
         );
         Ok(cache)
+    }
+
+    /// The opened cache, when one is available in this process.
+    pub fn active() -> Option<&'static ResourceCache> {
+        ACTIVE.get().and_then(Option::as_ref)
+    }
+
+    /// A single-name folder under `temporary/`, for entries that may be
+    /// deleted on exit. A name that could escape the folder is refused.
+    pub fn temporary_subdir(name: &str) -> Option<PathBuf> {
+        let path = Path::new(name);
+        let mut parts = path.components();
+        match (parts.next(), parts.next()) {
+            (Some(Component::Normal(_)), None) => {
+                Self::active().map(|cache| cache.temporary.join(path))
+            }
+            _ => None,
+        }
     }
 
     /// Recomputes the budget, for use before a long preparation phase.

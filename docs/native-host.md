@@ -393,6 +393,15 @@ Restore is bounded by the expected size recorded in the index, so a corrupted
 entry cannot decompress without limit. LZ4 and Zstandard were not added: there
 is no measurement that justifies another dependency.
 
+The first real consumer is the inferred graphics-container cache. When the
+dedicated resource cache is available, `native_run` gives
+`native_graphics_cache::use_cache` a `temporary/native-graphics` folder; the
+existing content-addressed `victory_pipeline::Cache` still performs the
+conversion and atomic publication. The folder is deleted on the next launch
+and on exit, so this phase claims only a safe in-session staging location,
+not reuse across launches. `VICTORY_RESOURCE_CACHE=0` restores the previous
+folder under the ordinary user cache. The native shader cache is unchanged.
+
 ## Bring-up diagnostics (native path)
 
 Off by default, environment variables of the host process:
