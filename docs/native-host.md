@@ -52,7 +52,8 @@ passes. The client buffer holds at least eight periods (80 ms) and the device qu
 buffers (60 ms), so a late `ReleaseBuffer`, common while the title is loading, does not leave the
 ring empty and play a short silence. `VICTORY_WASAPI_TRACE=1` adds a per-second line with how many
 released frames were explicitly silent, carried nonzero samples, or arrived with all-zero samples
-(from the spatial stream, which has no `ReleaseBuffer` call).
+(from the spatial stream, which has no `ReleaseBuffer` call). It also logs the spatial stream's
+mixing passes, nonzero frames and active object count.
 
 Run the tests with:
 
