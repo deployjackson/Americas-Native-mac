@@ -207,13 +207,13 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
       <div>
         <p class="tracker-kicker">Overall progress · closest verified milestone · updated Nov 27, 2026</p>
         <div class="tracker-score-box"><span>12</span><span class="pct">%</span></div>
-        <p class="tracker-leader">Leader: <strong>you (deployjackson), 12%</strong>. Furthest verified milestone: <strong>UI / account picker</strong>. No evidence of a 3D world, movement or playability; <strong>15% = in-game</strong> remains unmet.</p>
+        <p class="tracker-leader">Leader: <strong>you (deployjackson), 12%</strong>. Furthest verified milestone: <strong>UI / account picker</strong>. New logs show world/story packs opening, but no analyzed capture with recognizable 3D geometry; <strong>15% = in-game</strong> remains unmet.</p>
       </div>
       <div class="tracker-stats-grid">
         <div class="t-stat"><b>UI / picker</b><small>Furthest milestone</small></div>
         <div class="t-stat"><b>12%</b><small>Overall score</small></div>
-        <div class="t-stat"><b>4/11</b><small>Milestones with evidence</small></div>
-        <div class="t-stat"><b>1</b><small>Effort tracked</small></div>
+        <div class="t-stat"><b>80 paths</b><small>DStorage opens</small></div>
+        <div class="t-stat"><b>87,458</b><small>Recorded draws</small></div>
       </div>
     </div>
 
@@ -244,7 +244,7 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
       </div>
     </div>
 
-    <div class="roadmap-strip" aria-label="11-step Xbox to Mac port roadmap">
+    <div class="roadmap-strip" aria-label="11-step macOS port roadmap">
       <span class="rm-step done">✓ 0% Groundwork</span>
       <span class="rm-step done">✓ 5% EXE mapped</span>
       <span class="rm-step done">✓ 9% PresentX / frames</span>
@@ -292,19 +292,19 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
         <span class="repo-tag top">⚡ 12% · Only effort tracked</span>
         <span class="repo-tag warn">No verified 3D</span>
       </div>
-      <p class="byline">By deployjackson · ARM64 · binary ed7d5aa4… · run 20261127-164929-arm64 · verified Nov 27, 2026</p>
-      <p class="repo-desc">Native macOS host for the VICTORY recompiler, written in Rust with a direct Metal backend. The audited run opened <code>game_scarlett_master.exe</code>, emitted <code>1537 presents</code> and showed the <strong>account picker</strong> in captures with at most <code>171 colors</code>. It never opened <code>core_restofworld001</code>, <code>core_restofworld</code> or <code>story000</code>; its 61 DStorage paths are identical to those of a run on the older build. No 3D scene, movement or playability is established.</p>
+      <p class="byline">By deployjackson · ARM64 · build b99f876b… · audit run 20261127-184443-arm64 · picker capture 20261127-164929-arm64 · verified Nov 27, 2026</p>
+      <p class="repo-desc">Native macOS host for the VICTORY recompiler, written in Rust with a direct Metal backend. The 12% milestone still rests on the earlier capture showing the <strong>account picker</strong> with at most <code>171 colors</code>. A newer audited run opened <code>core_restofworld001</code>, <code>core_restofworld</code> and <code>story000</code>, logged 80 unique DStorage paths, 20 real <code>vk=13</code> key events, 2 mouse captures and 87,458 recorded draws through frame 14,528. No capture with recognizable 3D geometry, movement or playability is established.</p>
       <div class="team-progress-box">
         <div class="team-progress-label"><span>Verified milestone: <strong>UI / account picker — 12% on the macOS scale</strong></span><span class="pct-num">12%</span></div>
         <div class="team-progress-track"><div class="team-progress-fill" data-target="12"></div></div>
         <div class="team-milestones">
           <span class="m-chip done">✓ Rust + Metal builds</span>
           <span class="m-chip done">✓ EXE mapped</span>
-          <span class="m-chip done">✓ 1537 presents</span>
           <span class="m-chip done">✓ 171 colors / picker</span>
-          <span class="m-chip blocked">✗ core_restofworld = 0</span>
-          <span class="m-chip blocked">✗ story000 = 0</span>
-          <span class="m-chip blocked">✗ mesh = 0</span>
+          <span class="m-chip done">✓ 80 DStorage paths</span>
+          <span class="m-chip done">✓ 87,458 recorded draws</span>
+          <span class="m-chip blocked">✗ 3D scene not verified</span>
+          <span class="m-chip blocked">✗ movement / playability</span>
         </div>
       </div>
       <div class="repo-links">
@@ -316,13 +316,15 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
 
   <section class="card method" id="method">
     <h3>How the score works</h3>
-    <p><strong>Mac Milestone Score</strong> maps our verified state onto the shared recomp scale: 0% groundwork, 5% EXE runs, 9% first frame, 12% main menu / picker, 15% in-game, 22% shaders &amp; lighting, 36% 1st mission, 50% story mode, 68% 30 FPS, 85% performance, 100% stable release. Since this project has a single contributor, the overall score is simply the furthest milestone we can verify. No score from any other repository is used.</p>
-    <p><strong>Evidence standard:</strong> logs, captures, frame targets, hashes and timings from local runs. A milestone is never marked from a README claim alone. The score is an editorial mapping of that evidence, <strong>not an independent performance measurement</strong> of gameplay.</p>
+    <p><strong>Mac Milestone Score</strong> maps verified local evidence onto a macOS-only scale: 0% groundwork, 5% EXE runs, 9% first frame, 12% main menu / picker, 15% in-game, 22% shaders &amp; lighting, 36% 1st mission, 50% story mode, 68% 30 FPS, 85% performance, 100% stable release. Since this project has a single contributor, the overall score is simply the furthest milestone we can verify. No external score is used.</p>
+    <p><strong>Evidence standard:</strong> logs, captures, frame targets, hashes and timings from local runs. A milestone is never marked from a README claim alone, and pack opens, draw counters or input events do not by themselves establish a 3D scene. The score is an editorial mapping of that evidence, <strong>not an independent performance measurement</strong> of gameplay.</p>
   </section>
 
   <section class="card method" id="evidence">
     <h3>What the evidence says</h3>
-    <p><strong>Measured blockers:</strong> 61 identical DStorage opens with 0 <code>core_restofworld</code> and 0 <code>story000</code>; AOT shader translation stops at 138000; only 3 <code>first bind pipeline</code> events and <code>mesh=0</code> across the audited draw summaries. Present pacing: p50 <code>0.034 s</code>, p95 <code>0.372 s</code>, p99 <code>1.054 s</code>, peak <code>43.299 s</code>, with 5 gaps over 5 s. The run ends with <code>rc=134</code>, an <code>int3</code> and a secondary AV.</p>
+    <p><strong>Audited run:</strong> <code>20261127-184443-arm64</code>, build <code>b99f876b…</code>, log SHA-256 <code>44acffdd…</code>, 17:44:47Z–17:56:09Z (681.8 s). It logged 80 unique DStorage paths: <code>core_restofworld001</code> (2), <code>core_restofworld</code> (6 others), <code>story000</code> (7) and <code>ttdb_maps</code> (10). It recorded 20 real <code>vk=13</code> key events and 2 mouse captures. The last draw summary is frame 14,528 with recorded = encoded = 87,458 draws; no <code>int3</code>, AV or unhandled-exception line appears in this log.</p>
+    <p><strong>Sampled draw-summary intervals:</strong> p50 <code>33.35 ms</code>, p95 <code>80.74 ms</code>, p99 <code>274.99 ms</code>, peak <code>593.21 ms</code> over 226 intervals. These are log intervals, not a presentation or FPS measurement.</p>
+    <p><strong>Missing for 15%:</strong> a capture or trace with recognizable 3D geometry / scene. The available analyzed PPMs are flat black (<code>luma_max=0</code>, <code>colors4_max=1</code>, <code>struct_bbox=None</code>), so pack opens, draw counters and input events do not establish an in-game world.</p>
     <p><strong>Not established:</strong> a 3D world, movement, camera input, playability, 30 FPS or a stable release. <strong>No playability is claimed.</strong></p>
   </section>
 </main>
