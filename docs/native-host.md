@@ -53,7 +53,7 @@ buffers (60 ms), so a late `ReleaseBuffer`, common while the title is loading, d
 ring empty and play a short silence. `VICTORY_WASAPI_TRACE=1` adds a per-second line with how many
 released frames were explicitly silent, carried nonzero samples, or arrived with all-zero samples
 (from the spatial stream, which has no `ReleaseBuffer` call). It also logs the spatial stream's
-mixing passes, nonzero frames and active object count. `VICTORY_XMA_TRACE=1` logs how many frames
+mixing passes, nonzero frames, object-buffer requests and active object count. `VICTORY_XMA_TRACE=1` logs how many frames
 the console's XMA decoder wrote into its output rings; the title still has to mix them into the
 spatial objects. `VICTORY_APU_TRACE=1` does the same for the console's Opus decoder (`xapu.dll`),
 so a silent mix can be traced to a decoder with no output rather than to the host's device. In the

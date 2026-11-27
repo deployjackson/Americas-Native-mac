@@ -222,6 +222,7 @@ struct Stream {
     passes: AtomicU64,
     live_frames: AtomicU64,
     active: AtomicU64,
+    object_buffers: Arc<AtomicU64>,
     since: Mutex<std::time::Instant>,
     last_detail: Mutex<String>,
 }
@@ -303,6 +304,7 @@ extern "efiapi" fn activate_stream(
         passes: AtomicU64::new(0),
         live_frames: AtomicU64::new(0),
         active: AtomicU64::new(0),
+        object_buffers: Arc::new(AtomicU64::new(0)),
         since: Mutex::new(std::time::Instant::now()),
         last_detail: Mutex::new(String::new()),
     });
@@ -445,9 +447,10 @@ extern "efiapi" fn stream_end(this: *mut Stream) -> HRESULT {
             let passes = s.passes.swap(0, Ordering::Relaxed);
             let live = s.live_frames.swap(0, Ordering::Relaxed);
             let active = s.active.load(Ordering::Relaxed);
+            let object_buffers = s.object_buffers.swap(0, Ordering::Relaxed);
             let detail = s.last_detail.lock().unwrap_or_else(|e| e.into_inner()).clone();
             *since = std::time::Instant::now();
-            tracing::info!(passes, live, active, objects = detail, "WASAPI: spatial stream payload in the last second");
+            tracing::info!(passes, live, active, object_buffers, objects = detail, "WASAPI: spatial stream payload in the last second");
         }
     }
     S_OK
@@ -477,6 +480,7 @@ extern "efiapi" fn stream_activate_object(this: *mut Stream, kind: u32, out: *mu
         data,
         updating: s.updating.clone(),
         dynamic_used: s.dynamic_used.clone(),
+        object_buffers: s.object_buffers.clone(),
     });
     put(out, object.cast())
 }
@@ -538,6 +542,7 @@ struct Object {
     data: Arc<Mutex<ObjectData>>,
     updating: Arc<AtomicBool>,
     dynamic_used: Arc<AtomicU32>,
+    object_buffers: Arc<AtomicU64>,
 }
 
 extern "efiapi" fn object_query(this: *mut Object, iid: *const c_void, out: *mut *mut c_void) -> HRESULT {
@@ -580,6 +585,7 @@ extern "efiapi" fn object_buffer(this: *mut Object, buffer: *mut *mut u8, bytes:
     if !o.updating.load(Ordering::Acquire) {
         return SPTLAUDCLNT_E_OUT_OF_ORDER;
     }
+    o.object_buffers.fetch_add(1, Ordering::Relaxed);
     // The buffer is never resized, so the pointer holds until the pass ends.
     let mut d = lock(&o.data);
     put(bytes, (d.samples.len() * 4) as u32);
