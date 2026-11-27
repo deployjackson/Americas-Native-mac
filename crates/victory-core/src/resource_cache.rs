@@ -10,6 +10,7 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(target_os = "macos")]
 use std::sync::Once;
 use std::sync::OnceLock;
@@ -32,6 +33,16 @@ const BUDGET_PERCENT: u128 = 60;
 /// The cache opened by this process, if any. Later phases ask for a scoped
 /// folder instead of keeping their own copy of the root.
 static ACTIVE: OnceLock<Option<ResourceCache>> = OnceLock::new();
+
+/// Cleared before the exit cleanup so a worker cannot publish a new entry
+/// after `temporary/` has been emptied.
+static WRITES_OPEN: AtomicBool = AtomicBool::new(true);
+
+/// Whether cache entries may still be published. Checked by the small,
+/// in-memory consumers that write into the temporary half.
+pub fn writes_open() -> bool {
+    WRITES_OPEN.load(Ordering::Acquire)
+}
 
 #[cfg(target_os = "macos")]
 #[derive(Clone)]
@@ -71,6 +82,7 @@ extern "C" fn cleanup_at_exit() {
     };
     // No logging here: tracing's thread-local state may already be destroyed,
     // and touching it during exit turns a normal close into a panic abort.
+    WRITES_OPEN.store(false, Ordering::Release);
     let _ = crate::cache_cleanup::clean(&paths.persistent, &paths.temporary);
 }
 

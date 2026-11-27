@@ -404,6 +404,14 @@ and on exit, so this phase claims only a safe in-session staging location,
 not reuse across launches. `VICTORY_RESOURCE_CACHE=0` restores the previous
 folder under the ordinary user cache. The native shader cache is unchanged.
 
+To close the temporary half safely, `resource_cache::writes_open` is cleared
+before exit cleanup. The inferred graphics consumer uses
+`Cache::get_or_convert_bytes`: if exit has begun it returns the converted
+bytes in memory and publishes no new file, so a background worker cannot
+recreate an entry just after `temporary/` was emptied. The check is repeated
+after the staging write. This is a shutdown guarantee, not a startup speed
+claim; the path-returning shader cache API is untouched.
+
 ## Bring-up diagnostics (native path)
 
 Off by default, environment variables of the host process:

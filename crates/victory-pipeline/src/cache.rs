@@ -74,6 +74,42 @@ impl Cache {
         published?;
         Ok(path)
     }
+
+    /// Same store and key as [`Self::get_or_convert`], but returns the bytes
+    /// instead of a path. A consumer whose entries live in the temporary half
+    /// uses this form: once exit cleanup has begun, it returns the converted
+    /// bytes without publishing a file that cleanup would race with.
+    pub fn get_or_convert_bytes(&self, converter: &dyn Converter, input: &[u8]) -> Result<Vec<u8>> {
+        let key = CacheKey::new(converter, input);
+        let path = self.path_for(&key);
+        if published(&path) {
+            tracing::trace!(converter = converter.id(), key = %key.to_hex(), "cache hit");
+            return std::fs::read(&path)
+                .with_context(|| format!("reading cached {}", path.display()));
+        }
+        let output = converter
+            .convert(input)
+            .with_context(|| format!("converter {} v{}", converter.id(), converter.version()))?;
+        if !victory_core::resource_cache::writes_open() {
+            return Ok(output);
+        }
+        let dir = path.parent().expect("hashed path has a parent");
+        make_dir(dir)?;
+        let (tmp, mut file) = tempfile_in(dir)?;
+        let written = file.write_all(&output);
+        drop(file);
+        // Recheck after the write: exit may have started while it ran.
+        if !victory_core::resource_cache::writes_open() {
+            let _ = std::fs::remove_file(&tmp);
+            return Ok(output);
+        }
+        let published = written.and_then(|()| std::fs::rename(&tmp, &path));
+        if published.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
+        published?;
+        Ok(output)
+    }
 }
 
 /// Whether `path` holds an entry. On Windows the file is opened instead of

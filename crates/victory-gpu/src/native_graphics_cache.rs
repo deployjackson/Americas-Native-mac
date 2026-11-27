@@ -66,9 +66,8 @@ pub(crate) fn container(
         .get_or_init(|| {
             let bytes = if let Some(cache) = CACHE.get().and_then(Option::as_ref) {
                 cache
-                    .get_or_convert(&converter, &input)
+                    .get_or_convert_bytes(&converter, &input)
                     .map_err(|e| format!("{e:#}"))
-                    .and_then(|path| std::fs::read(path).map_err(|e| e.to_string()))
             } else {
                 converter.convert(&input).map_err(|e| format!("{e:#}"))
             };
