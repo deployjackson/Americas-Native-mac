@@ -10,6 +10,9 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "macos")]
+use std::sync::Once;
+use std::sync::OnceLock;
 
 use anyhow::{Context, Result};
 
@@ -25,6 +28,56 @@ pub const TEMPORARY_DIR: &str = "temporary";
 /// Sixty percent of free space, less this margin for changes made meanwhile.
 pub const SAFETY_MARGIN_BYTES: u64 = 512 * 1024 * 1024;
 const BUDGET_PERCENT: u128 = 60;
+
+#[cfg(target_os = "macos")]
+#[derive(Clone)]
+struct ExitCleanup {
+    persistent: PathBuf,
+    temporary: PathBuf,
+}
+
+#[cfg(target_os = "macos")]
+static EXIT_CLEANUP: OnceLock<ExitCleanup> = OnceLock::new();
+
+#[cfg(target_os = "macos")]
+unsafe extern "C" {
+    fn atexit(f: extern "C" fn()) -> i32;
+}
+
+/// Title exits and window close can call `process::exit`, which skips `Drop`.
+/// Registering a C exit handler is the only way to clean temporary data on
+/// those paths. It touches only the two cache folders.
+#[cfg(target_os = "macos")]
+fn register_exit_cleanup(persistent: &Path, temporary: &Path) {
+    let _ = EXIT_CLEANUP.set(ExitCleanup {
+        persistent: persistent.to_path_buf(),
+        temporary: temporary.to_path_buf(),
+    });
+    static REGISTERED: Once = Once::new();
+    // SAFETY: registers a zero-argument function with the host CRT.
+    REGISTERED.call_once(|| unsafe {
+        atexit(cleanup_at_exit);
+    });
+}
+
+#[cfg(target_os = "macos")]
+extern "C" fn cleanup_at_exit() {
+    let Some(paths) = EXIT_CLEANUP.get() else {
+        return;
+    };
+    let report = crate::cache_cleanup::clean(&paths.persistent, &paths.temporary);
+    if report != Default::default() {
+        tracing::info!(
+            files = report.files,
+            directories = report.directories,
+            bytes = report.bytes,
+            "resource cache cleanup on exit"
+        );
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn register_exit_cleanup(_persistent: &Path, _temporary: &Path) {}
 
 /// Whether the resource cache is wanted. `VICTORY_RESOURCE_CACHE=0` disables
 /// it without changing any other cache.
@@ -140,6 +193,7 @@ impl ResourceCache {
             fs::create_dir_all(dir)
                 .with_context(|| format!("creating {}", dir.display()))?;
         }
+        register_exit_cleanup(&persistent, &temporary);
         let cleaned = crate::cache_cleanup::clean(&persistent, &temporary);
         if cleaned != Default::default() {
             tracing::info!(
