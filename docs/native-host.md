@@ -367,6 +367,13 @@ prevents later phases from writing past it. This phase only creates the
 folders, logs the measured free space and budget, and leaves every resource
 on the original path; no loading improvement is claimed yet.
 
+The user-facing switches are `VICTORY_RESOURCE_CACHE=0` to leave every
+resource on its previous path, `VICTORY_RESOURCE_CACHE_DIR` to choose another
+root, and `VICTORY_RESOURCE_CACHE_STATUS=1` to add one startup line with the
+two folders, format version, entry count, bytes used and bytes still allowed.
+The status line is off by default: without it the cache does not walk its own
+tree for this report.
+
 `cache_index::CacheIndex` keeps `persistent/index.toml`, versioned with the
 cache layout. It records relative source and entry paths, source size and
 modification time, entry size, and an optional content hash. Reuse first

@@ -95,6 +95,12 @@ pub fn enabled() -> bool {
     env::var_os("VICTORY_RESOURCE_CACHE").is_none_or(|v| v != OsStr::new("0"))
 }
 
+/// Whether to print the cache's folder/usage status at startup. Off by
+/// default; `used_bytes` walks the cache tree only when this is set.
+pub fn status_enabled() -> bool {
+    env::var_os("VICTORY_RESOURCE_CACHE_STATUS").is_some_and(|v| v == OsStr::new("1"))
+}
+
 /// The cache root: an explicit override, else a macOS user cache folder.
 ///
 /// The title installation and its persistent storage are never touched. The
@@ -240,6 +246,18 @@ impl ResourceCache {
             budget_bytes = cache.budget_bytes,
             "resource cache"
         );
+        if status_enabled() {
+            tracing::info!(
+                root = %cache.root.display(),
+                persistent = %cache.persistent.display(),
+                temporary = %cache.temporary.display(),
+                version = cache.version,
+                entries = cache.index.len(),
+                used_bytes = cache.used_bytes(),
+                remaining_bytes = cache.remaining_bytes(),
+                "resource cache status"
+            );
+        }
         Ok(cache)
     }
 
