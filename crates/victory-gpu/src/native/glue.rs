@@ -156,11 +156,7 @@ fn start_timer() {
         .spawn(|| {
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(1));
-                // Never queue behind a title thread: a convoy here stalls PresentX and the
-                // title's own GPU waits, while the title calls pump the same held work anyway.
-                if let Ok(mut guard) = TITLE.try_lock()
-                    && let Some(t) = guard.as_mut()
-                {
+                if let Some(t) = lock().as_mut() {
                     refresh(&mut t.0);
                 }
             }
