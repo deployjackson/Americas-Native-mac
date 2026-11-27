@@ -223,6 +223,7 @@ struct Stream {
     live_frames: AtomicU64,
     active: AtomicU64,
     since: Mutex<std::time::Instant>,
+    last_detail: Mutex<String>,
 }
 
 /// `ActivateSpatialAudioStream(PROPVARIANT*, REFIID, void**)`: the variant
@@ -303,6 +304,7 @@ extern "efiapi" fn activate_stream(
         live_frames: AtomicU64::new(0),
         active: AtomicU64::new(0),
         since: Mutex::new(std::time::Instant::now()),
+        last_detail: Mutex::new(String::new()),
     });
     put(out, stream.cast())
 }
@@ -405,9 +407,25 @@ extern "efiapi" fn stream_end(this: *mut Stream) -> HRESULT {
     if !s.updating.swap(false, Ordering::AcqRel) {
         return SPTLAUDCLNT_E_OUT_OF_ORDER;
     }
+    static TRACE: OnceLock<bool> = OnceLock::new();
+    let trace = *TRACE.get_or_init(|| {
+        std::env::var_os("VICTORY_WASAPI_TRACE").is_some_and(|v| v != "0")
+    });
     let mixed = {
         let mut objects = lock(&s.objects);
         let mixed = mix(&objects);
+        if trace {
+            let detail = objects.iter().map(|o| {
+                let d = lock(&o.data);
+                let peak = d.samples.iter().fold(0.0f32, |p, s| p.max(s.abs()));
+                let (l, r) = gains(o.kind, d.position);
+                format!(
+                    "kind={:#x} active={} vol={} last={:?} peak={} gain={:.2}/{:.2}",
+                    o.kind, d.active, d.volume, d.last, peak, l * d.volume, r * d.volume
+                )
+            }).collect::<Vec<_>>().join(" | ");
+            *s.last_detail.lock().unwrap_or_else(|e| e.into_inner()) = detail;
+        }
         objects.retain(|o| lock(&o.data).active);
         mixed
     };
@@ -420,18 +438,16 @@ extern "efiapi" fn stream_end(this: *mut Stream) -> HRESULT {
     if s.shared.padding() < PERIOD * 8 {
         s.shared.push(&mixed);
     }
-    static TRACE: OnceLock<bool> = OnceLock::new();
-    if *TRACE.get_or_init(|| {
-        std::env::var_os("VICTORY_WASAPI_TRACE").is_some_and(|v| v != "0")
-    }) {
+    if trace {
         s.active.store(s.objects.lock().map_or(0, |o| o.len()) as u64, Ordering::Relaxed);
         let mut since = s.since.lock().unwrap_or_else(|e| e.into_inner());
         if since.elapsed().as_secs() >= 1 {
             let passes = s.passes.swap(0, Ordering::Relaxed);
             let live = s.live_frames.swap(0, Ordering::Relaxed);
             let active = s.active.load(Ordering::Relaxed);
+            let detail = s.last_detail.lock().unwrap_or_else(|e| e.into_inner()).clone();
             *since = std::time::Instant::now();
-            tracing::info!(passes, live, active, "WASAPI: spatial stream payload in the last second");
+            tracing::info!(passes, live, active, objects = detail, "WASAPI: spatial stream payload in the last second");
         }
     }
     S_OK
