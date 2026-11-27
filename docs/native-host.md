@@ -47,6 +47,10 @@ Setup prerequisites and its build are stubbed; no game or SDK files are needed.
 | Graphics objects and window on macOS | Done (`victory-gpu` native host on Metal, see `docs/metal-backend.md`): every object `D3D12XboxCreateDevice` and its methods hand out passes `object::answer`, which gives it a bridged method table (`object::set_bridge`, set by `apps/victory/src/native_run.rs` from `victory_loader::native`; the table's length sits just before its first slot, `ClearDepthStencilView` is `extern "win64"` for its float). Slots nobody wrote log once and answer `E_NOTIMPL`. The runtime's physical-memory observer forwards to `native::pool_observer()`, fence events to `posix::set_event`. `victory run --execute` opens an `NSWindow` (1920x1080, "Americas Native mac") over the host's `CAMetalLayer` on the main thread (`apps/victory/src/window.rs`, AppKit through `objc2::msg_send!`, a hand-driven event loop) while the title runs on its own threads; closing it exits the process. `--headless` presents into an offscreen layer instead |
 | Remaining Win32 call sites in `victory-hle` and `victory-gpu` moved to the seam | Not started |
 
+WASAPI shared-mode output (`host_posix/wasapi.rs`) feeds a ring that CoreAudio pulls from in 10 ms
+passes. The device queue keeps six buffers (60 ms) so a late `ReleaseBuffer`, common while the
+title is loading, does not leave the ring empty and play a short silence.
+
 Run the tests with:
 
 ```sh

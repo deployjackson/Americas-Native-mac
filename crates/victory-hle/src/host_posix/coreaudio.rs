@@ -99,7 +99,9 @@ unsafe extern "C" {
 /// `'lpcm'`, linear PCM; float, packed.
 const FORMAT_LINEAR_PCM: u32 = 0x6C70_636D;
 const FLAGS_FLOAT_PACKED: u32 = 1 | 8;
-const BUFFERS: usize = 3;
+/// Six 10 ms buffers give the title 60 ms of slack: a late `ReleaseBuffer` no longer drains
+/// the ring before the device's next refill, which showed up as short silences in the output.
+const BUFFERS: usize = 6;
 
 /// What the queue's callback reaches: boxed, so its address is stable.
 struct Shared {
