@@ -367,6 +367,16 @@ prevents later phases from writing past it. This phase only creates the
 folders, logs the measured free space and budget, and leaves every resource
 on the original path; no loading improvement is claimed yet.
 
+`cache_index::CacheIndex` keeps `persistent/index.toml`, versioned with the
+cache layout. It records relative source and entry paths, source size and
+modification time, entry size, and an optional content hash. Reuse first
+checks size and modification time; a full hash is read only when a caller
+asks for deep verification. Entries whose published file is missing or the
+wrong size are dropped at launch. The index is written to a temporary file,
+flushed and renamed, so a crash cannot publish a partial index; an unreadable
+or older index is renamed aside and rebuilt. No original file is ever moved,
+renamed or deleted by invalidation.
+
 ## Bring-up diagnostics (native path)
 
 Off by default, environment variables of the host process:

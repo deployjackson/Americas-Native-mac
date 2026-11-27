@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
+use crate::cache_index::CacheIndex;
 use crate::policy::ensure_outside_repo;
 
 /// Bumped when the layout or an entry encoding changes.
@@ -121,6 +122,7 @@ pub struct ResourceCache {
     pub version: u32,
     pub free_bytes: u64,
     pub budget_bytes: u64,
+    pub index: CacheIndex,
 }
 
 impl ResourceCache {
@@ -138,6 +140,14 @@ impl ResourceCache {
             fs::create_dir_all(dir)
                 .with_context(|| format!("creating {}", dir.display()))?;
         }
+        let mut index = CacheIndex::open(&persistent);
+        let pruned = index.prune_broken(&root);
+        if pruned != 0 {
+            tracing::info!(pruned, "dropped incomplete resource cache entries");
+        }
+        if let Err(e) = index.save() {
+            tracing::warn!(error = %e, "resource cache index could not be published");
+        }
         let free_bytes = free_space(&root)?;
         let budget_bytes = budget(free_bytes);
         let cache = Self {
@@ -147,6 +157,7 @@ impl ResourceCache {
             version: FORMAT_VERSION,
             free_bytes,
             budget_bytes,
+            index,
         };
         tracing::info!(
             root = %cache.root.display(),
@@ -163,6 +174,12 @@ impl ResourceCache {
         self.free_bytes = free_space(&self.root)?;
         self.budget_bytes = budget(self.free_bytes);
         Ok(())
+    }
+
+    /// Publishes the current index atomically. Later phases call this after a
+    /// batch of entries is ready, never from a render or submit path.
+    pub fn save_index(&self) -> Result<()> {
+        self.index.save()
     }
 
     /// Bytes currently held by this cache, including both categories.
