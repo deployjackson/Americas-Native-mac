@@ -385,6 +385,14 @@ registered with `atexit`, so it also runs when the title or the window closes
 through `process::exit`; `ResourceCache::clean_now` exposes it for an explicit
 shutdown once background workers have stopped.
 
+`cache_compressor` is only a building block for a later preparation phase: no
+resource path calls it yet. It uses the zlib implementation already in the
+tree, at level 1, and stores the uncompressed bytes unless the fast pass saves
+at least one tenth of the original. Inputs under 4 KiB are never compressed.
+Restore is bounded by the expected size recorded in the index, so a corrupted
+entry cannot decompress without limit. LZ4 and Zstandard were not added: there
+is no measurement that justifies another dependency.
+
 ## Bring-up diagnostics (native path)
 
 Off by default, environment variables of the host process:
