@@ -159,7 +159,7 @@ fn start_timer() {
                 std::env::var("VICTORY_GPU_TIMER_MS")
                     .ok()
                     .and_then(|v| v.parse().ok())
-                    .map_or(std::time::Duration::from_millis(1), std::time::Duration::from_millis)
+                    .map_or(std::time::Duration::from_millis(4), std::time::Duration::from_millis)
             });
             loop {
                 std::thread::sleep(period);
