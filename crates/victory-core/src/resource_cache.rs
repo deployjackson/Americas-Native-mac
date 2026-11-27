@@ -69,15 +69,9 @@ extern "C" fn cleanup_at_exit() {
     let Some(paths) = EXIT_CLEANUP.get() else {
         return;
     };
-    let report = crate::cache_cleanup::clean(&paths.persistent, &paths.temporary);
-    if report != Default::default() {
-        tracing::info!(
-            files = report.files,
-            directories = report.directories,
-            bytes = report.bytes,
-            "resource cache cleanup on exit"
-        );
-    }
+    // No logging here: tracing's thread-local state may already be destroyed,
+    // and touching it during exit turns a normal close into a panic abort.
+    let _ = crate::cache_cleanup::clean(&paths.persistent, &paths.temporary);
 }
 
 #[cfg(not(target_os = "macos"))]

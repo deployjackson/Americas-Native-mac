@@ -383,7 +383,9 @@ symlink is removed as a link and cannot lead cleanup outside the cache. The
 persistent index and its ready entries survive. The same operation is
 registered with `atexit`, so it also runs when the title or the window closes
 through `process::exit`; `ResourceCache::clean_now` exposes it for an explicit
-shutdown once background workers have stopped.
+shutdown once background workers have stopped. The exit handler deliberately
+does not log: tracing's thread-local state can already be destroyed there, and
+using it made a normal close abort instead of finishing.
 
 `cache_compressor` is only a building block for a later preparation phase: no
 resource path calls it yet. It uses the zlib implementation already in the
