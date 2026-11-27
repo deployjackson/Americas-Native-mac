@@ -60,7 +60,7 @@ You need:
 **1. Get the code and build it.**
 
 ```bash
-git clone https://github.com/rdr-retro/Americas-Native-mac.git
+git clone https://github.com/deployjackson/Americas-Native-mac.git
 ```
 
 ```bash
@@ -119,7 +119,7 @@ The runner checks that the host binary is arm64 and requires Apple's Metal Shade
 
 On macOS, DirectStorage defaults to twice the reported CPU parallelism, and the title yields briefly if it spins while waiting for a read. Set `VICTORY_DSTORAGE_WORKERS` to an integer from 1 to 64 to tune the I/O worker count.
 
-**3. Tell us what happened.** Open a [Tester report](https://github.com/rdr-retro/Americas-Native-mac/issues/new?template=tester-report.yml) and attach the log. Reports from different Macs (M1 to M5, 8 GB to 128 GB) are very useful.
+**3. Tell us what happened.** Open a [Tester report](https://github.com/deployjackson/Americas-Native-mac/issues/new?template=tester-report.yml) and attach the log. Reports from different Macs (M1 to M5, 8 GB to 128 GB) are very useful.
 
 ## Help wanted
 

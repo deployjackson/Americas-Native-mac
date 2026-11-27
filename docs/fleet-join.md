@@ -59,7 +59,7 @@ says yes but excludes point 5, skip step 5 below.
 ## Step 2: get the code and record the acceptance
 
 ```bash
-git clone https://github.com/rdr-retro/Americas-Native-mac.git ~/Americas-Native-mac
+git clone https://github.com/deployjackson/Americas-Native-mac.git ~/Americas-Native-mac
 cd ~/Americas-Native-mac
 tools/fleet/fleet.sh accept --confirmed
 ```
