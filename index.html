@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>macOS Progress — GTA VI Native VICTORY</title>
+<meta name="description" content="Tracker for the native GTA VI port on macOS via VICTORY (Rust + Metal), built only from real log evidence.">
+<meta name="theme-color" content="#0c0714">
+<style>
+:root{
+  --bg:#0c0714;--bg2:#110a1c;--surface:#160e24;--surface2:#1f1531;
+  --border:#2b1f3f;--border2:#3d2e57;--text:#fbf1ff;--muted:#b3a3c7;--dim:#7c6c95;
+  --accent:#ff8a4c;--accent-ink:#1a0610;--pink:#ff4fa3;--green:#3ddc97;--amber:#ffb547;--red:#ff5d6c;
+  --radius:14px;--maxw:1160px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{max-width:100%}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.12;margin:0;letter-spacing:-.02em}
+p{margin:0}
+::selection{background:var(--accent);color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.container{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.grad{background:linear-gradient(95deg,var(--accent),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* Header */
+.header{position:sticky;top:0;z-index:50;background:rgba(12,7,20,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.header .container{display:flex;align-items:center;gap:24px;height:64px}
+.logo{font-family:var(--mono);font-weight:500;font-size:1.02rem;display:flex;align-items:center;gap:2px;white-space:nowrap}
+.logo b{color:var(--accent);font-weight:500}
+.logo .cursor{width:9px;height:18px;background:var(--accent);margin-left:4px;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav a{padding:8px 14px;border-radius:8px;color:var(--muted);font-size:.94rem;font-weight:500;transition:color .15s,background .15s}
+.nav a:hover{color:var(--text);background:var(--surface2)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:10px;font-weight:600;font-size:.95rem;border:1px solid transparent;cursor:pointer;transition:transform .15s,background .15s,border-color .15s,box-shadow .15s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 24px -8px rgba(255,138,76,.55)}
+.btn-ghost{border-color:var(--border2);color:var(--text);background:rgba(255,255,255,.02)}
+.btn-ghost:hover{border-color:var(--muted);background:var(--surface2)}
+.btn-sm{padding:7px 12px;font-size:.86rem;border-radius:8px}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;padding:74px 0 62px;border-bottom:1px solid var(--border);background:radial-gradient(ellipse at 70% 0%,rgba(122,92,255,.24),transparent 58%),radial-gradient(ellipse at 20% 100%,rgba(255,79,163,.18),transparent 55%),linear-gradient(180deg,#120a20,var(--bg))}
+.hero .palm{position:absolute;bottom:0;opacity:.2;pointer-events:none;filter:saturate(.65)}
+.hero .palm.left{left:-40px;width:min(34vw,420px)}
+.hero .palm.right{right:-40px;width:min(36vw,440px)}
+.hero .container{position:relative;z-index:2}
+.kicker{display:inline-flex;align-items:center;gap:8px;font:500 .8rem/1 var(--mono);color:var(--muted);padding:7px 12px;border:1px solid var(--border2);border-radius:99px;background:rgba(255,255,255,.02);text-transform:uppercase;letter-spacing:.08em}
+.kicker .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(255,138,76,.6);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(255,138,76,0)}100%{box-shadow:0 0 0 0 rgba(255,138,76,0)}}
+.hero h1{font-size:clamp(2.4rem,6vw,4.2rem);font-weight:900;margin:18px 0 12px}
+.hero p{max-width:720px;color:var(--muted);font-size:1.02rem}
+.hero a{color:var(--accent);text-decoration:underline}
+
+/* Tracker */
+main{padding:40px 20px 100px}
+.tracker-card{background:linear-gradient(180deg,#180e2b 0%,#10081d 100%);border:1px solid rgba(255,79,163,.35);box-shadow:0 16px 48px rgba(0,0,0,.65),0 0 32px rgba(122,92,255,.16);border-radius:24px;padding:32px 34px 28px;margin-bottom:28px;max-width:900px;margin-left:auto;margin-right:auto}
+.tracker-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:20px}
+.tracker-kicker{font-size:.76rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.tracker-score-box{display:flex;align-items:baseline;font-family:var(--display);font-weight:900;font-size:clamp(60px,8vw,88px);line-height:.9;letter-spacing:-.05em;background:linear-gradient(135deg,#7a5cff 0%,#ff2e7e 55%,#ff8a3d 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;color:transparent}
+.tracker-score-box .pct{font-size:.42em;margin-left:4px;letter-spacing:0}
+.tracker-leader{margin-top:10px;font-size:.92rem;color:var(--muted)}
+.tracker-leader strong{color:var(--text)}
+.tracker-stats-grid{display:grid;grid-template-columns:repeat(4,auto);gap:10px}
+.t-stat{padding:12px 16px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border);min-width:110px}
+.t-stat b{display:block;font-family:var(--display);font-size:1.18rem;font-weight:800;color:var(--text);letter-spacing:-.02em}
+.t-stat small{font-size:.74rem;color:var(--muted);font-weight:500}
+
+.mega-wrap{position:relative;margin:18px 0 20px}
+.mega-markers{position:relative;height:96px}
+.m-pin{position:absolute;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;transition:transform .2s}
+.m-pin:hover{transform:translateX(-50%) translateY(-3px);z-index:10}
+.m-pin .pin-avatar{width:32px;height:32px;border-radius:50%;border:2px solid #1f1531;background:#2b1842;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.m-pin.is-current .pin-avatar{width:38px;height:38px;border:2px solid #ff2e7e;box-shadow:0 0 16px rgba(255,46,126,.6),0 4px 14px rgba(0,0,0,.6);background:linear-gradient(135deg,#ff2e7e,#7a5cff)}
+.m-pin .pin-stem{width:2px;background:linear-gradient(rgba(255,255,255,.35),rgba(255,79,163,.8))}
+.m-pin.is-current .pin-stem{background:linear-gradient(#ff2e7e,#ff8a3d)}
+.m-pin .pin-label{position:absolute;bottom:calc(100% + 4px);white-space:nowrap;font-size:.72rem;font-weight:700;color:#fff;background:#180e2b;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,79,163,.45);opacity:0;transition:opacity .15s;pointer-events:none}
+.m-pin:hover .pin-label,.m-pin.is-current .pin-label{opacity:1}
+.mega-track{position:relative;height:28px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 2px 6px rgba(0,0,0,.5);overflow:hidden}
+.mega-fill{position:absolute;top:0;left:0;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#7a5cff 0%,#ff2e7e 60%,#ff8a3d 100%);box-shadow:0 0 20px rgba(255,46,126,.5);transition:width 1.4s cubic-bezier(.2,.85,.2,1)}
+.mega-ticks{position:absolute;inset:0;pointer-events:none}
+.mega-ticks i{position:absolute;top:0;bottom:0;width:2px;background:rgba(12,7,20,.8)}
+.mega-labels{position:relative;height:48px;margin-top:10px}
+.mega-label{position:absolute;transform:translateX(-50%);text-align:center;font-size:.76rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.mega-label:first-child{transform:none;text-align:left}
+.mega-label:last-child{transform:translateX(-100%);text-align:right}
+.mega-label b{display:block;font-family:var(--mono);font-size:.68rem;color:var(--dim)}
+.mega-label.is-reached{color:var(--text)}
+.mega-label.is-reached b{color:var(--pink)}
+.mega-label .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.2);margin-right:5px;vertical-align:1px}
+.mega-label.is-reached .dot{background:#ff2e7e;box-shadow:0 0 8px rgba(255,46,126,.7)}
+.mega-label.is-next .dot{background:transparent;border:2px solid var(--accent);box-shadow:0 0 8px rgba(255,138,61,.5)}
+.lbl-short{display:none}
+
+.roadmap-strip{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.rm-step{font-family:var(--mono);font-size:.7rem;padding:4px 9px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--dim);white-space:nowrap}
+.rm-step.done{background:rgba(61,220,151,.1);border-color:rgba(61,220,151,.35);color:var(--green)}
+.rm-step.wip{background:rgba(255,138,76,.15);border-color:rgba(255,138,76,.45);color:var(--accent);font-weight:700}
+.tracker-history{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.tracker-history p{margin:0 0 8px;font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.tracker-history svg{width:100%;height:52px;display:block}
+.note{font-size:.74rem;color:var(--dim);margin-top:6px}
+
+/* Cards */
+.card{background:linear-gradient(180deg,var(--surface) 0%,var(--surface2) 100%);border:1px solid var(--border2);border-radius:var(--radius)}
+.callout{padding:20px 24px;margin:0 auto 28px;max-width:900px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;border-color:rgba(255,138,76,.35);background:linear-gradient(135deg,rgba(255,138,76,.08),rgba(255,46,126,.06))}
+.callout h3{font-size:1.05rem;margin-bottom:4px;color:var(--text)}
+.callout p{color:var(--muted);font-size:.92rem;line-height:1.5}
+.repo-card{padding:28px 32px;display:flex;gap:24px;align-items:flex-start;max-width:900px;margin:0 auto 24px;transition:border-color .2s,transform .2s;scroll-margin-top:96px}
+.repo-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.rank-badge{flex-shrink:0;width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.25rem;background:linear-gradient(135deg,rgba(61,220,151,.25),rgba(46,168,255,.25));border:1px solid rgba(61,220,151,.5);color:var(--green)}
+.repo-body{flex:1;min-width:0}
+.repo-header{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.repo-header h3{font-size:1.35rem;color:var(--text)}
+.repo-tag{font-family:var(--mono);font-size:.72rem;font-weight:600;padding:3px 9px;border-radius:6px;text-transform:uppercase;letter-spacing:.04em}
+.repo-tag.open{background:rgba(61,220,151,.14);color:var(--green);border:1px solid rgba(61,220,151,.4)}
+.repo-tag.warn{background:rgba(255,93,108,.14);color:var(--red);border:1px solid rgba(255,93,108,.4)}
+.repo-tag.live{background:rgba(122,92,255,.16);color:#a792ff;border:1px solid rgba(122,92,255,.4)}
+.byline{font-family:var(--mono);font-size:.82rem;color:var(--dim);margin-bottom:10px}
+.repo-desc{color:var(--muted);font-size:.95rem;line-height:1.65}
+.repo-desc strong{color:var(--text)}
+code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px}
+.team-progress-box{margin-top:18px;padding:16px;border-radius:12px;border:1px solid var(--border);background:rgba(0,0,0,.16)}
+.team-progress-label{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-bottom:10px}
+.team-progress-label strong{color:var(--text)}
+.pct-num{font-family:var(--display);font-weight:800;color:var(--green)}
+.team-progress-track{height:10px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.team-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#3ddc97,#2ea8ff);width:0;transition:width 1.4s cubic-bezier(.2,.85,.2,1)}
+.team-milestones{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.m-chip{font-family:var(--mono);font-size:.7rem;padding:4px 9px;border-radius:7px;background:rgba(255,255,255,.04);border:1px solid var(--border);color:var(--dim)}
+.m-chip.done{background:rgba(61,220,151,.1);border-color:rgba(61,220,151,.35);color:var(--green)}
+.m-chip.blocked{background:rgba(255,93,108,.1);border-color:rgba(255,93,108,.35);color:var(--red)}
+.repo-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+
+.blockers{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.blocker{padding:18px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+.blocker b{display:block;font-family:var(--display);font-size:1rem;margin-bottom:6px}
+.blocker span{font-size:.86rem;color:var(--muted);line-height:1.55}
+.blocker.red b{color:var(--red)}
+.blocker.amber b{color:var(--amber)}
+.blocker.green b{color:var(--green)}
+
+.footer{border-top:1px solid var(--border);margin-top:60px;padding:28px 0;color:var(--dim);font-size:.86rem}
+.footer .container{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+
+#copy-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--text);color:#120a20;padding:9px 16px;border-radius:999px;font:600 .84rem var(--font);opacity:0;pointer-events:none;transition:.2s;z-index:100}
+#copy-toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:820px){
+  .tracker-stats-grid{grid-template-columns:repeat(2,1fr);width:100%}
+  .blockers{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+  .header .container{height:auto;min-height:64px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+  .nav{margin-left:0}
+  .tracker-card{padding:22px 18px 20px;border-radius:18px}
+  .tracker-score-box{font-size:clamp(48px,14vw,68px)}
+  .mega-markers{height:82px}
+  .m-pin .pin-avatar{width:26px;height:26px;font-size:9px}
+  .m-pin.is-current .pin-avatar{width:32px;height:32px}
+  .mega-track{height:22px}
+  .lbl-full{display:none}
+  .lbl-short{display:inline}
+  .mega-labels{height:52px;margin-top:8px}
+  .mega-label{font-size:.66rem;font-weight:700}
+  .mega-label b{display:none}
+  .mega-label:nth-child(even){top:24px}
+  .repo-card{padding:22px 18px}
+}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="container">
+    <a href="#top" class="logo">gta6<b>mac</b><span class="cursor"></span></a>
+    <nav class="nav" aria-label="Navigation">
+      <a href="#progress">Progress</a>
+      <a href="#milestones">Milestones</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#repo">Repo</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" id="top">
+  <img class="palm left" src="assets/palms-left.webp" alt="" aria-hidden="true">
+  <img class="palm right" src="assets/palms-right.webp" alt="" aria-hidden="true">
+  <div class="container">
+    <span class="kicker"><span class="dot"></span> Live macOS Port Scene</span>
+    <h1>Progress on <span class="grad">macOS</span></h1>
+    <p>Tracking the <strong>native</strong> GTA VI port on VICTORY (Rust + Metal) for ARM64. These percentages use a <strong>macOS-specific scale</strong> and are not comparable with the PC leaderboard. A milestone is marked only when logs or captures back it up.</p>
+  </div>
+</section>
+
+<main>
+  <section class="tracker-card" id="progress" aria-label="macOS progress tracker">
+    <div class="tracker-head">
+      <div>
+        <p class="tracker-kicker">Verified progress · Native VICTORY · updated 2026-11-27</p>
+        <div class="tracker-score-box"><span>12</span><span class="pct">%</span></div>
+        <p class="tracker-leader">Most advanced confirmed milestone: <strong>UI / account picker</strong>. No evidence of a 3D world, movement or playability. <strong>15% = in-game</strong> remains unmet.</p>
+      </div>
+      <div class="tracker-stats-grid">
+        <div class="t-stat"><b>12%</b><small>Verified progress</small></div>
+        <div class="t-stat"><b>4/11</b><small>Milestones with evidence</small></div>
+        <div class="t-stat"><b>171</b><small>Max colors in capture</small></div>
+        <div class="t-stat"><b>1537</b><small>Presents (run 164929)</small></div>
+      </div>
+    </div>
+
+    <div class="mega-wrap">
+      <div class="mega-markers">
+        <a class="m-pin is-current" href="#milestones" style="left:12%" title="UI / account picker: captures with account selector prompts">
+          <span class="pin-label">UI / picker · 12%</span>
+          <div class="pin-avatar">UI</div>
+          <div class="pin-stem" style="height:48px"></div>
+        </a>
+        <a class="m-pin" href="#milestones" style="left:22%" title="Shaders & lighting: 138000 shaders translated ahead, no geometry pipeline">
+          <span class="pin-label">Shaders · 22%</span>
+          <div class="pin-avatar" style="background:#1a4d3e;color:var(--green)">SH</div>
+          <div class="pin-stem" style="height:30px"></div>
+        </a>
+        <a class="m-pin" href="#milestones" style="left:36%" title="1st mission: no evidence">
+          <span class="pin-label">1st mission · 36%</span>
+          <div class="pin-avatar" style="background:#52287a">M1</div>
+          <div class="pin-stem" style="height:48px"></div>
+        </a>
+        <a class="m-pin" href="#milestones" style="left:50%" title="Story mode: no evidence">
+          <span class="pin-label">Story · 50%</span>
+          <div class="pin-avatar" style="background:#2d4a7a">ST</div>
+          <div class="pin-stem" style="height:26px"></div>
+        </a>
+        <a class="m-pin" href="#milestones" style="left:68%" title="30 FPS: no verifiable 3D scene">
+          <span class="pin-label">30 FPS · 68%</span>
+          <div class="pin-avatar" style="background:#1c3d5a;color:#69d2ff">30</div>
+          <div class="pin-stem" style="height:44px"></div>
+        </a>
+        <a class="m-pin" href="#milestones" style="left:100%" title="Stable release: rc=134 in the audited run">
+          <span class="pin-label">Stable · 100%</span>
+          <div class="pin-avatar" style="background:#4a2b66">100</div>
+          <div class="pin-stem" style="height:60px"></div>
+        </a>
+      </div>
+      <div class="mega-track" aria-hidden="true">
+        <div class="mega-fill" data-target="12"></div>
+        <div class="mega-ticks">
+          <i style="left:12%"></i><i style="left:22%"></i><i style="left:36%"></i><i style="left:50%"></i><i style="left:68%"></i><i style="left:85%"></i>
+        </div>
+      </div>
+      <div class="mega-labels">
+        <div class="mega-label is-reached" style="left:0%"><span class="dot"></span><span class="lbl-full">Native code</span><span class="lbl-short">Start</span><b>0%</b></div>
+        <div class="mega-label is-reached" style="left:12%"><span class="dot"></span><span class="lbl-full">UI / picker</span><span class="lbl-short">UI</span><b>12%</b></div>
+        <div class="mega-label is-next" style="left:22%"><span class="dot"></span><span class="lbl-full">Shaders</span><span class="lbl-short">SH</span><b>22%</b></div>
+        <div class="mega-label" style="left:36%"><span class="dot"></span><span class="lbl-full">1st mission</span><span class="lbl-short">M1</span><b>36%</b></div>
+        <div class="mega-label" style="left:50%"><span class="dot"></span><span class="lbl-full">Story</span><span class="lbl-short">Story</span><b>50%</b></div>
+        <div class="mega-label" style="left:68%"><span class="dot"></span><span class="lbl-full">30 FPS</span><span class="lbl-short">30</span><b>68%</b></div>
+        <div class="mega-label" style="left:100%"><span class="dot"></span><span class="lbl-full">Stable</span><span class="lbl-short">100</span><b>100%</b></div>
+      </div>
+    </div>
+
+    <div class="roadmap-strip" id="milestones" aria-label="11-step macOS roadmap">
+      <span class="rm-step done">✓ 0% Native code</span>
+      <span class="rm-step done">✓ 5% EXE mapped</span>
+      <span class="rm-step done">✓ 9% PresentX / frames</span>
+      <span class="rm-step done">✓ 12% UI / account picker</span>
+      <span class="rm-step wip">○ 15% In-game — no evidence</span>
+      <span class="rm-step">○ 22% Shaders &amp; lighting</span>
+      <span class="rm-step">○ 36% 1st mission</span>
+      <span class="rm-step">○ 50% Story mode</span>
+      <span class="rm-step">○ 68% 30 FPS</span>
+      <span class="rm-step">○ 85% Performance</span>
+      <span class="rm-step">○ 100% Stable release</span>
+    </div>
+
+    <div class="tracker-history">
+      <p>Evidence snapshot (no daily series)</p>
+      <svg viewBox="0 0 800 60" preserveAspectRatio="none" role="img" aria-label="Flat line at the 12 percent milestone">
+        <defs>
+          <linearGradient id="chartGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7a5cff"></stop><stop offset="60%" stop-color="#ff2e7e"></stop><stop offset="100%" stop-color="#ff8a3d"></stop></linearGradient>
+          <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(255,46,126,.25)"></stop><stop offset="100%" stop-color="rgba(255,46,126,0)"></stop></linearGradient>
+        </defs>
+        <path d="M 0 46 L 800 46 L 800 60 L 0 60 Z" fill="url(#areaGrad)"></path>
+        <path d="M 0 46 L 800 46" fill="none" stroke="url(#chartGrad)" stroke-width="3" stroke-linecap="round"></path>
+        <circle cx="800" cy="46" r="4.5" fill="#ff8a3d" stroke="#fff" stroke-width="1.5"></circle>
+      </svg>
+      <p class="note">There is not enough daily history for a real curve; the line marks only the last verified state on 2026-11-27.</p>
+    </div>
+  </section>
+
+  <section class="card callout">
+    <div>
+      <h3>🧪 Try it on your Mac</h3>
+      <p>The repo contains the native ARM64/Metal host. It does <strong>not</strong> include any game files, and there is currently no verifiable 3D scene.</p>
+    </div>
+    <a class="btn btn-primary btn-sm" href="https://github.com/deployjackson/Americas-Native-mac" target="_blank" rel="noopener">View repo on GitHub ↗</a>
+  </section>
+
+  <section class="repo-card" id="repo" aria-label="Native effort details">
+    <a href="#repo" class="rank-badge" title="Copy direct link to #repo" aria-label="Direct link to the repo">#1</a>
+    <div class="repo-body">
+      <div class="repo-header">
+        <h3>Native VICTORY · Rust + Metal</h3>
+        <span class="repo-tag open">Open Source</span>
+        <span class="repo-tag live">⚡ 12% · UI / account picker</span>
+        <span class="repo-tag warn">No verified 3D</span>
+      </div>
+      <p class="byline">deployjackson/Americas-Native-mac · ARM64 · binary ed7d5aa4… · run 20261127-164929-arm64</p>
+      <p class="repo-desc">Native macOS host for the VICTORY recompiler. The audited run opened <code>game_scarlett_master.exe</code>, emitted <strong>1537 presents</strong>, and showed the <strong>account picker</strong> in captures with up to <strong>171 colors</strong>. It never opened <code>core_restofworld001</code>, <code>core_restofworld</code> or <code>story000</code>; its 61 DStorage paths are identical to those of the run that did load the world on the older build.</p>
+
+      <div class="team-progress-box">
+        <div class="team-progress-label">
+          <span>Verified milestone: <strong>UI / account picker — 12% on the macOS scale</strong></span>
+          <span class="pct-num">12%</span>
+        </div>
+        <div class="team-progress-track"><div class="team-progress-fill" data-target="12"></div></div>
+        <div class="team-milestones">
+          <span class="m-chip done">✓ Rust + Metal builds</span>
+          <span class="m-chip done">✓ EXE mapped</span>
+          <span class="m-chip done">✓ 1537 presents</span>
+          <span class="m-chip done">✓ 171 colors / picker</span>
+          <span class="m-chip blocked">✗ core_restofworld = 0</span>
+          <span class="m-chip blocked">✗ story000 = 0</span>
+          <span class="m-chip blocked">✗ mesh = 0</span>
+        </div>
+      </div>
+
+      <div class="repo-links">
+        <a class="btn btn-primary btn-sm" href="https://github.com/deployjackson/Americas-Native-mac" target="_blank" rel="noopener">GitHub ↗</a>
+        <a class="btn btn-ghost btn-sm" href="#evidence">See measured blockers →</a>
+        <span class="btn btn-ghost btn-sm" style="cursor:default">No valid 3D capture</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="blockers" id="evidence" aria-label="Measured blockers">
+    <div class="blocker red">
+      <b>Loading gate</b>
+      <span>61 identical DStorage opens; 0 <code>core_restofworld</code> and 0 <code>story000</code>. AOT stops at 138000.</span>
+    </div>
+    <div class="blocker amber">
+      <b>No geometry</b>
+      <span>Only 3 <code>first bind pipeline</code> events and <code>mesh=0</code> across all 24 draw summaries. No capture exceeds 171 colors.</span>
+    </div>
+    <div class="blocker green">
+      <b>Stability and pacing</b>
+      <span><code>rc=134</code> with <code>int3</code> + AV. p50 0.034 s, p95 0.372 s, p99 1.054 s, peak 43.299 s, 5 gaps &gt;5 s.</span>
+    </div>
+  </section>
+
+  <section class="card" style="max-width:900px;margin:24px auto 0;padding:24px 28px;text-align:center">
+    <p class="muted">This tracker is built only from local logs, captures and hashes. If there is no evidence, the milestone stays empty. <strong>No playability is claimed.</strong></p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <span>gta6mac · local macOS progress tracker</span>
+    <span>Data: runs 20261127-* · updated 2026-11-27</span>
+  </div>
+</footer>
+<div id="copy-toast" role="status" aria-live="polite"></div>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  requestAnimationFrame(function () {
+    document.querySelectorAll("[data-target]").forEach(function (el) {
+      el.style.width = el.dataset.target + "%";
+    });
+  });
+
+  var toast = document.getElementById("copy-toast");
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(function () { toast.classList.remove("show"); }, 2200);
+  }
+  document.querySelectorAll(".rank-badge").forEach(function (badge) {
+    badge.addEventListener("click", function (e) {
+      e.preventDefault();
+      var id = badge.getAttribute("href");
+      if (!id) return;
+      var url = window.location.origin + window.location.pathname + id;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(function () { showToast("Link copied"); });
+      } else {
+        showToast("Link: " + url);
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>
