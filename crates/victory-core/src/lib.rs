@@ -6,7 +6,9 @@
 //! * [`logging`]: one tracing setup for all binaries.
 //! * [`resource_cache`]: the dedicated cache root and its disk budget.
 //! * [`cache_index`]: the small persistent index of published entries.
+//! * [`cache_cleanup`]: safe removal of temporary and interrupted entries.
 
+pub mod cache_cleanup;
 pub mod cache_index;
 pub mod config;
 pub mod crash;

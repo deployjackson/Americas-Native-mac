@@ -377,6 +377,12 @@ flushed and renamed, so a crash cannot publish a partial index; an unreadable
 or older index is renamed aside and rebuilt. No original file is ever moved,
 renamed or deleted by invalidation.
 
+`cache_cleanup` runs at launch: it empties `temporary/` and removes only
+staging/quarantine files beside the index. It uses `symlink_metadata`, so a
+symlink is removed as a link and cannot lead cleanup outside the cache. The
+persistent index and its ready entries survive. `ResourceCache::clean_now`
+exposes the same operation for shutdown, once background workers have stopped.
+
 ## Bring-up diagnostics (native path)
 
 Off by default, environment variables of the host process:

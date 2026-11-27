@@ -140,6 +140,15 @@ impl ResourceCache {
             fs::create_dir_all(dir)
                 .with_context(|| format!("creating {}", dir.display()))?;
         }
+        let cleaned = crate::cache_cleanup::clean(&persistent, &temporary);
+        if cleaned != Default::default() {
+            tracing::info!(
+                files = cleaned.files,
+                directories = cleaned.directories,
+                bytes = cleaned.bytes,
+                "cleaned interrupted resource cache work"
+            );
+        }
         let mut index = CacheIndex::open(&persistent);
         let pruned = index.prune_broken(&root);
         if pruned != 0 {
@@ -180,6 +189,12 @@ impl ResourceCache {
     /// batch of entries is ready, never from a render or submit path.
     pub fn save_index(&self) -> Result<()> {
         self.index.save()
+    }
+
+    /// Removes temporary entries and stale staging files now. This is safe to
+    /// call on shutdown, after workers have been stopped.
+    pub fn clean_now(&self) -> crate::cache_cleanup::CleanupReport {
+        crate::cache_cleanup::clean(&self.persistent, &self.temporary)
     }
 
     /// Bytes currently held by this cache, including both categories.
