@@ -201,14 +201,16 @@ pub(crate) fn with_list<R>(
 
 /// `ExecuteCommandLists`.
 pub(crate) fn submit(queue: This, lists: &[This]) {
+    // Copy the lists before taking the title lock: `segments()` can walk a lot of recorded
+    // work, and holding the title lock while it runs stalls the timer and the presenter.
+    let mut segments = Vec::new();
+    for &l in lists.iter().filter(|l| !l.is_null()) {
+        let list = crate::list::native(l);
+        segments.extend(list.lock().unwrap_or_else(|e| e.into_inner()).segments());
+    }
     with_title(|t| {
         if t.ensure_queue(queue as usize).is_err() {
             return;
-        }
-        let mut segments = Vec::new();
-        for &l in lists.iter().filter(|l| !l.is_null()) {
-            let list = crate::list::native(l);
-            segments.extend(list.lock().unwrap_or_else(|e| e.into_inner()).segments());
         }
         t.submit(queue as usize, segments);
     });
