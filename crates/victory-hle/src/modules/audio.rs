@@ -374,6 +374,9 @@ impl Xma {
 
 /// Written only when the context arrays are allocated or released.
 static XMA: RwLock<Xma> = RwLock::new(Xma::EMPTY);
+/// `VICTORY_XMA_TRACE`: decoded frames and pass count since the last log line.
+static XMA_PRODUCED: AtomicU64 = AtomicU64::new(0);
+static XMA_PASSES: AtomicU64 = AtomicU64::new(0);
 
 fn xma() -> RwLockReadGuard<'static, Xma> {
     XMA.read().unwrap_or_else(|e| e.into_inner())
@@ -526,8 +529,25 @@ impl Xma {
                 self.context(index),
                 &mut *lock(&self.voices[index as usize]),
             ) {
+                let before = voice.trace.produced;
                 pump(context, voice);
+                XMA_PRODUCED.fetch_add((voice.trace.produced - before) as u64, Ordering::Relaxed);
                 active += 1;
+            }
+        }
+        XMA_PASSES.fetch_add(1, Ordering::Relaxed);
+        static TRACE: OnceLock<bool> = OnceLock::new();
+        if *TRACE.get_or_init(|| {
+            std::env::var_os("VICTORY_XMA_TRACE").is_some_and(|v| v != "0")
+        }) {
+            static LAST: OnceLock<Mutex<Instant>> = OnceLock::new();
+            let last = LAST.get_or_init(|| Mutex::new(Instant::now()));
+            let mut since = lock(last);
+            if since.elapsed().as_secs() >= 1 {
+                let frames = XMA_PRODUCED.swap(0, Ordering::Relaxed);
+                let passes = XMA_PASSES.swap(0, Ordering::Relaxed);
+                *since = Instant::now();
+                tracing::info!(active, frames, passes, "XMA decoder produced frames in the last second");
             }
         }
         let took = start.elapsed();

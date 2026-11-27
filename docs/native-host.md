@@ -53,7 +53,9 @@ buffers (60 ms), so a late `ReleaseBuffer`, common while the title is loading, d
 ring empty and play a short silence. `VICTORY_WASAPI_TRACE=1` adds a per-second line with how many
 released frames were explicitly silent, carried nonzero samples, or arrived with all-zero samples
 (from the spatial stream, which has no `ReleaseBuffer` call). It also logs the spatial stream's
-mixing passes, nonzero frames and active object count.
+mixing passes, nonzero frames and active object count. `VICTORY_XMA_TRACE=1` logs how many frames
+the console's XMA decoder wrote into its output rings; the title still has to mix them into the
+spatial objects.
 
 Run the tests with:
 
