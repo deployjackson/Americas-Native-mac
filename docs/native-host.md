@@ -55,7 +55,9 @@ released frames were explicitly silent, carried nonzero samples, or arrived with
 (from the spatial stream, which has no `ReleaseBuffer` call). It also logs the spatial stream's
 mixing passes, nonzero frames and active object count. `VICTORY_XMA_TRACE=1` logs how many frames
 the console's XMA decoder wrote into its output rings; the title still has to mix them into the
-spatial objects. In the current build the title activates a spatial stream with two static objects
+spatial objects. `VICTORY_APU_TRACE=1` does the same for the console's Opus decoder (`xapu.dll`),
+so a silent mix can be traced to a decoder with no output rather than to the host's device. In the
+current build the title activates a spatial stream with two static objects
 (front left and right, volume 1) and updates it about 95 times a second, but the samples it writes
 are all zero and no XMA voice is enabled. So a silent output here is missing source audio, not a
 CoreAudio underrun: the device ring is kept full by the stream's own zero-filled passes.

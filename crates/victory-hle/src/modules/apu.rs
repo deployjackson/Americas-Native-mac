@@ -11,7 +11,8 @@
 use std::alloc::Layout;
 use std::collections::VecDeque;
 use std::ffi::c_void;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock};
 
 use opus_pure::OpusDecoder;
 #[cfg(windows)]
@@ -39,6 +40,10 @@ const INVALID_COMMAND: HRESULT = 0x8AC8_1002_u32 as i32;
 const INVALID_STREAM: HRESULT = 0x8AC8_1003_u32 as i32;
 const ALREADY_ACTIVE: HRESULT = 0x8AC8_1005_u32 as i32;
 const BAD_PACKET: HRESULT = 0x8AC8_1008_u32 as i32;
+
+/// `VICTORY_APU_TRACE`: Opus commands and decoded frames since the last line.
+static APU_PROCESSES: AtomicU64 = AtomicU64::new(0);
+static APU_FRAMES: AtomicU64 = AtomicU64::new(0);
 
 /// Processing kinds; only plain decoding is implemented.
 const DECODE_OPUS: u32 = 1;
@@ -378,6 +383,22 @@ fn process(decoder: &mut OpusDecoder, options: u32, command: &Process, result: &
     }
     result.frames = frames as u32;
     result.output_length = bytes as u32;
+    APU_PROCESSES.fetch_add(1, Ordering::Relaxed);
+    APU_FRAMES.fetch_add(frames as u64, Ordering::Relaxed);
+    static TRACE: OnceLock<bool> = OnceLock::new();
+    if *TRACE.get_or_init(|| {
+        std::env::var_os("VICTORY_APU_TRACE").is_some_and(|v| v != "0")
+    }) {
+        static LAST: OnceLock<Mutex<std::time::Instant>> = OnceLock::new();
+        let last = LAST.get_or_init(|| Mutex::new(std::time::Instant::now()));
+        let mut since = last.lock().unwrap_or_else(|e| e.into_inner());
+        if since.elapsed().as_secs() >= 1 {
+            let processes = APU_PROCESSES.swap(0, Ordering::Relaxed);
+            let decoded = APU_FRAMES.swap(0, Ordering::Relaxed);
+            *since = std::time::Instant::now();
+            tracing::info!(processes, decoded, "audio decoder produced frames in the last second");
+        }
+    }
 }
 
 pub extern "system" fn XApuDequeueResult(handle: *mut Connection, out: *mut ApuResult) -> HRESULT {
