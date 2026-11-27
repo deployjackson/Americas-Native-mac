@@ -154,8 +154,15 @@ fn start_timer() {
     let _ = std::thread::Builder::new()
         .name("victory native host".into())
         .spawn(|| {
+            static PERIOD: OnceLock<std::time::Duration> = OnceLock::new();
+            let period = *PERIOD.get_or_init(|| {
+                std::env::var("VICTORY_GPU_TIMER_MS")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .map_or(std::time::Duration::from_millis(1), std::time::Duration::from_millis)
+            });
             loop {
-                std::thread::sleep(std::time::Duration::from_millis(1));
+                std::thread::sleep(period);
                 if let Some(t) = lock().as_mut() {
                     refresh(&mut t.0);
                 }
