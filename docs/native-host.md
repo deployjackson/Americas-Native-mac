@@ -58,10 +58,12 @@ the console's XMA decoder wrote into its output rings; the title still has to mi
 spatial objects. `VICTORY_APU_TRACE=1` does the same for the console's Opus decoder (`xapu.dll`),
 so a silent mix can be traced to a decoder with no output rather than to the host's device. In the
 current build the title activates a spatial stream with two static objects
-(front left and right, volume 1) and updates it about 95 times a second, but the samples it writes
-are all zero, no XMA voice is enabled and the Opus decoder gets no `PROCESS` command. So a silent
-output here is missing source audio, not a CoreAudio underrun: the device ring is kept full by the
-stream's own zero-filled passes.
+(front left and right, volume 1) and updates it about 95 times a second. During the all-zero
+intervals no XMA voice is enabled and the Opus decoder gets no `PROCESS` command, so that silence is
+missing source audio, not a CoreAudio underrun: the device ring is kept full by the stream's own
+zero-filled passes. One measured run did carry real PCM for about 23 seconds (peaks 0.0037–0.2955)
+before returning to zero and reactivating the spatial stream, so the device path works; the open
+question is which upstream path produced that interval.
 
 Run the tests with:
 
