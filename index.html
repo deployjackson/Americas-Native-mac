@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Repositories &amp; Groups — GTA VI macOS Progress Leaderboard</title>
-<meta name="description" content="macOS efforts ranked by progress to playable, from community-published statuses mapped to shared recomp milestones. No playability claimed.">
+<title>Repositories &amp; Groups — Americas Native mac (12%)</title>
+<meta name="description" content="Progress tracker for the native GTA VI macOS port on VICTORY (Rust + Metal), built only from local logs, captures and hashes. No playability claimed.">
 <meta name="theme-color" content="#0c0714">
 <style>
 :root{
@@ -78,7 +78,7 @@ main{padding:40px 20px 100px}
 .t-stat small{font-size:.74rem;color:var(--muted);font-weight:500}
 
 .mega-wrap{position:relative;margin:18px 0 20px}
-.mega-markers{position:relative;height:112px}
+.mega-markers{position:relative;height:96px}
 .m-pin{position:absolute;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;transition:transform .2s;z-index:2}
 .m-pin:hover{transform:translateX(-50%) translateY(-3px);z-index:12}
 .m-pin .pin-avatar{width:32px;height:32px;border-radius:50%;border:2px solid #1f1531;background:#2b1842;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.5)}
@@ -119,10 +119,7 @@ main{padding:40px 20px 100px}
 .callout p{color:var(--muted);font-size:.92rem;line-height:1.5}
 .repo-card{padding:28px 32px;display:flex;gap:24px;align-items:flex-start;max-width:900px;margin:0 auto 24px;transition:border-color .2s,transform .2s;scroll-margin-top:96px}
 .repo-card:hover{border-color:var(--accent);transform:translateY(-2px)}
-.rank-badge{flex-shrink:0;width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.25rem;border:1px solid rgba(61,220,151,.5);color:var(--green);background:linear-gradient(135deg,rgba(61,220,151,.25),rgba(46,168,255,.25))}
-.rank-badge.r1{background:linear-gradient(135deg,rgba(255,214,102,.9),rgba(255,138,76,.85));border-color:#ffd666;color:#231204}
-.rank-badge.r2{background:linear-gradient(135deg,rgba(207,216,232,.9),rgba(122,92,255,.75));border-color:#cfd8e8;color:#160e24}
-.rank-badge.r3{background:linear-gradient(135deg,rgba(255,138,76,.85),rgba(255,79,163,.8));border-color:#ff8a4c;color:#1a0610}
+.rank-badge{flex-shrink:0;width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:1.25rem;background:linear-gradient(135deg,rgba(255,214,102,.9),rgba(255,138,76,.85));border:1px solid #ffd666;color:#231204}
 .repo-body{flex:1;min-width:0}
 .repo-header{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
 .repo-header h3{font-size:1.35rem;color:var(--text)}
@@ -131,7 +128,6 @@ main{padding:40px 20px 100px}
 .repo-tag.warn{background:rgba(255,93,108,.14);color:var(--red);border:1px solid rgba(255,93,108,.4)}
 .repo-tag.live{background:rgba(122,92,255,.16);color:#a792ff;border:1px solid rgba(122,92,255,.4)}
 .repo-tag.top{background:rgba(61,220,151,.16);color:#3ddc97;border:1px solid rgba(61,220,151,.45)}
-.repo-tag.self{background:rgba(255,181,71,.12);color:var(--amber);border:1px solid rgba(255,181,71,.4)}
 .byline{font-family:var(--mono);font-size:.82rem;color:var(--dim);margin-bottom:10px}
 .repo-desc{color:var(--muted);font-size:.95rem;line-height:1.65}
 .repo-desc strong{color:var(--text)}
@@ -168,7 +164,7 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
   .nav{margin-left:0}
   .tracker-card{padding:22px 18px 20px;border-radius:18px}
   .tracker-score-box{font-size:clamp(48px,14vw,68px)}
-  .mega-markers{height:96px}
+  .mega-markers{height:82px}
   .m-pin .pin-avatar{width:26px;height:26px;font-size:9px}
   .m-pin.is-current .pin-avatar{width:32px;height:32px}
   .mega-track{height:22px}
@@ -188,7 +184,7 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
     <a href="#top" class="logo">gta6<b>mac</b><span class="cursor"></span></a>
     <nav class="nav" aria-label="Navigation">
       <a href="#progress">Progress</a>
-      <a href="#rankings">Rankings</a>
+      <a href="#project">Project</a>
       <a href="#method">Method</a>
       <a href="#evidence">Evidence</a>
     </nav>
@@ -201,82 +197,48 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
   <div class="container">
     <span class="kicker"><span class="dot"></span> Live macOS Port Scene</span>
     <h1>Repositories &amp; <span class="grad">Groups</span></h1>
-    <p>Real community efforts ranked by progress to playable on Apple Silicon. Every user or group pushes the number: the overall score is the <strong>leading effort</strong>, not a single project. Statuses come from each project's own published README and issues, mapped to shared recomp milestones. <strong>No playability is claimed.</strong></p>
+    <p>One project, one contributor: <strong>Americas Native mac</strong>. The score on this board comes only from our own logs, captures and hashes. A milestone is marked only when local evidence backs it up. <strong>No playability is claimed.</strong></p>
   </div>
 </section>
 
 <main>
-  <section class="tracker-card" id="progress" aria-label="macOS leaderboard progress tracker">
+  <section class="tracker-card" id="progress" aria-label="macOS progress tracker">
     <div class="tracker-head">
       <div>
-        <p class="tracker-kicker">Overall progress · closest effort to playable · updated Nov 27, 2026</p>
-        <div class="tracker-score-box"><span>38</span><span class="pct">%</span></div>
-        <p class="tracker-leader">Leader: <strong>halfwave50 (38%)</strong>, Aoody743 / MetalVI (34%) &amp; pragyaangaur (24%). Player control, saves and a lit world are reported; best driving speed ~2 FPS. <strong>No effort has reached 30 FPS.</strong></p>
+        <p class="tracker-kicker">Overall progress · closest verified milestone · updated Nov 27, 2026</p>
+        <div class="tracker-score-box"><span>12</span><span class="pct">%</span></div>
+        <p class="tracker-leader">Leader: <strong>you (deployjackson), 12%</strong>. Furthest verified milestone: <strong>UI / account picker</strong>. No evidence of a 3D world, movement or playability; <strong>15% = in-game</strong> remains unmet.</p>
       </div>
       <div class="tracker-stats-grid">
-        <div class="t-stat"><b>1st mission</b><small>Furthest milestone</small></div>
-        <div class="t-stat"><b>32%</b><small>Top-3 average</small></div>
-        <div class="t-stat"><b>6/8</b><small>In-game reached</small></div>
-        <div class="t-stat"><b>8</b><small>Efforts tracked</small></div>
+        <div class="t-stat"><b>UI / picker</b><small>Furthest milestone</small></div>
+        <div class="t-stat"><b>12%</b><small>Overall score</small></div>
+        <div class="t-stat"><b>4/11</b><small>Milestones with evidence</small></div>
+        <div class="t-stat"><b>1</b><small>Effort tracked</small></div>
       </div>
     </div>
 
     <div class="mega-wrap">
       <div class="mega-markers">
-        <a class="m-pin is-current" href="#halfwave50" style="left:38%" title="halfwave50 — 38%">
-          <span class="pin-label">halfwave50 · 38%</span>
-          <div class="pin-avatar">HW</div>
-          <div class="pin-stem" style="height:54px"></div>
-        </a>
-        <a class="m-pin" href="#metalvi" style="left:34%" title="Aoody743 / MetalVI — 34%">
-          <span class="pin-label">MetalVI · 34%</span>
-          <div class="pin-avatar" style="background:#1a4d3e;color:var(--green)">MV</div>
-          <div class="pin-stem" style="height:32px"></div>
-        </a>
-        <a class="m-pin" href="#pragyaangaur" style="left:24%" title="pragyaangaur — 24%">
-          <span class="pin-label">pragyaangaur · 24%</span>
-          <div class="pin-avatar" style="background:#52287a">PG</div>
-          <div class="pin-stem" style="height:66px"></div>
-        </a>
-        <a class="m-pin" href="#lakshan" style="left:22%" title="LakshanSivakumar — 22%">
-          <span class="pin-label">Lakshan · 22%</span>
-          <div class="pin-avatar" style="background:#2d4a7a">LS</div>
-          <div class="pin-stem" style="height:40px"></div>
-        </a>
-        <a class="m-pin" href="#bitmango" style="left:20%" title="64bitMango — 20%">
-          <span class="pin-label">64bitMango · 20%</span>
-          <div class="pin-avatar" style="background:#5a2d3f">64</div>
-          <div class="pin-stem" style="height:24px"></div>
-        </a>
-        <a class="m-pin" href="#aemonet" style="left:18%" title="AEMONET-Dev — 18%">
-          <span class="pin-label">AEMONET · 18%</span>
-          <div class="pin-avatar" style="background:#2d4a5a">AE</div>
-          <div class="pin-stem" style="height:50px"></div>
-        </a>
-        <a class="m-pin" href="#deployjackson" style="left:12%" title="deployjackson — 12% (verified locally)">
-          <span class="pin-label">deployjackson · 12%</span>
-          <div class="pin-avatar" style="background:#1c3d5a;color:#69d2ff">DJ</div>
-          <div class="pin-stem" style="height:28px"></div>
-        </a>
-        <a class="m-pin" href="#metvl" style="left:9%" title="cloverfield11 / MetVL — 9%">
-          <span class="pin-label">MetVL · 9%</span>
-          <div class="pin-avatar" style="background:#4a2b66">MV</div>
-          <div class="pin-stem" style="height:44px"></div>
+        <a class="m-pin is-current" href="#project" style="left:12%" title="Americas Native mac — 12%">
+          <span class="pin-label">Americas Native mac · 12%</span>
+          <div class="pin-avatar">DJ</div>
+          <div class="pin-stem" style="height:52px"></div>
         </a>
       </div>
       <div class="mega-track" aria-hidden="true">
-        <div class="mega-fill" data-leader-target="38"></div>
+        <div class="mega-fill" data-leader-target="12"></div>
         <div class="mega-ticks">
           <i style="left:5%"></i><i style="left:9%"></i><i style="left:12%"></i><i style="left:15%"></i><i style="left:22%"></i><i style="left:36%"></i><i style="left:50%"></i><i style="left:68%"></i><i style="left:85%"></i>
         </div>
       </div>
       <div class="mega-labels">
         <div class="mega-label is-reached" style="left:0%"><span class="dot"></span><span class="lbl-full">Groundwork</span><span class="lbl-short">Start</span><b>0%</b></div>
-        <div class="mega-label is-reached" style="left:15%"><span class="dot"></span><span class="lbl-full">In-game</span><span class="lbl-short">In-game</span><b>15%</b></div>
-        <div class="mega-label is-reached" style="left:22%"><span class="dot"></span><span class="lbl-full">Shaders &amp; lighting</span><span class="lbl-short">Shaders</span><b>22%</b></div>
-        <div class="mega-label is-reached" style="left:36%"><span class="dot"></span><span class="lbl-full">1st mission</span><span class="lbl-short">M1</span><b>36%</b></div>
+        <div class="mega-label is-reached" style="left:12%"><span class="dot"></span><span class="lbl-full">UI / picker</span><span class="lbl-short">UI</span><b>12%</b></div>
+        <div class="mega-label is-next" style="left:15%"><span class="dot"></span><span class="lbl-full">In-game</span><span class="lbl-short">In-game</span><b>15%</b></div>
+        <div class="mega-label" style="left:22%"><span class="dot"></span><span class="lbl-full">Shaders &amp; lighting</span><span class="lbl-short">Shaders</span><b>22%</b></div>
+        <div class="mega-label" style="left:36%"><span class="dot"></span><span class="lbl-full">1st mission</span><span class="lbl-short">M1</span><b>36%</b></div>
         <div class="mega-label" style="left:50%"><span class="dot"></span><span class="lbl-full">Story mode</span><span class="lbl-short">Story</span><b>50%</b></div>
-        <div class="mega-label is-next" style="left:68%"><span class="dot"></span><span class="lbl-full">30 FPS</span><span class="lbl-short">30 FPS</span><b>68%</b></div>
+        <div class="mega-label" style="left:68%"><span class="dot"></span><span class="lbl-full">30 FPS</span><span class="lbl-short">30 FPS</span><b>68%</b></div>
         <div class="mega-label" style="left:85%"><span class="dot"></span><span class="lbl-full">Performance</span><span class="lbl-short">Perf</span><b>85%</b></div>
         <div class="mega-label" style="left:100%"><span class="dot"></span><span class="lbl-full">Stable release</span><span class="lbl-short">Stable</span><b>100%</b></div>
       </div>
@@ -284,21 +246,21 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
 
     <div class="roadmap-strip" aria-label="11-step Xbox to Mac port roadmap">
       <span class="rm-step done">✓ 0% Groundwork</span>
-      <span class="rm-step done">✓ 5% EXE runs</span>
-      <span class="rm-step done">✓ 9% First frame</span>
-      <span class="rm-step done">✓ 12% Main menu / picker</span>
-      <span class="rm-step done">✓ 15% In-game</span>
-      <span class="rm-step done">✓ 22% Shaders &amp; lighting</span>
-      <span class="rm-step done">✓ 36% 1st mission</span>
+      <span class="rm-step done">✓ 5% EXE mapped</span>
+      <span class="rm-step done">✓ 9% PresentX / frames</span>
+      <span class="rm-step done">✓ 12% UI / account picker</span>
+      <span class="rm-step wip">○ 15% In-game — no evidence</span>
+      <span class="rm-step">○ 22% Shaders &amp; lighting</span>
+      <span class="rm-step">○ 36% 1st mission</span>
       <span class="rm-step">○ 50% Story mode</span>
-      <span class="rm-step wip">⚡ 68% 30 FPS playable</span>
+      <span class="rm-step">○ 68% 30 FPS</span>
       <span class="rm-step">○ 85% Performance</span>
       <span class="rm-step">○ 100% Stable release</span>
     </div>
 
     <div class="tracker-history">
-      <p>Leader's score, day by day</p>
-      <svg viewBox="0 0 800 60" preserveAspectRatio="none" role="img" aria-label="No daily series available; snapshot at 38 percent on Nov 27, 2026">
+      <p>Verified score, day by day</p>
+      <svg viewBox="0 0 800 60" preserveAspectRatio="none" role="img" aria-label="No daily series available; snapshot at 12 percent on Nov 27, 2026">
         <defs>
           <linearGradient id="chartGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7a5cff"></stop><stop offset="60%" stop-color="#ff2e7e"></stop><stop offset="100%" stop-color="#ff8a3d"></stop></linearGradient>
           <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="rgba(255,46,126,.25)"></stop><stop offset="100%" stop-color="rgba(255,46,126,0)"></stop></linearGradient>
@@ -307,272 +269,68 @@ code{font-family:var(--mono);font-size:.88em;background:rgba(255,255,255,.06);pa
         <path d="M 0 46 L 800 46" fill="none" stroke="url(#chartGrad)" stroke-width="3" stroke-linecap="round"></path>
         <circle cx="800" cy="46" r="4.5" fill="#ff8a3d" stroke="#fff" stroke-width="1.5"></circle>
       </svg>
-      <p class="note">No daily series has been published for these macOS efforts. The flat line is the Nov 27, 2026 snapshot, not a trend.</p>
+      <p class="note">No daily series has been recorded yet. The flat line is the Nov 27, 2026 snapshot, not a trend.</p>
     </div>
   </section>
 
   <section class="card callout">
     <div>
-      <h3>🧪 Test on your Mac with your own game copy</h3>
-      <p>These are open-source hosts and translation layers. <strong>None includes game files.</strong> Most need macOS 15+, Apple Silicon, and Apple's free Game Porting Toolkit where noted.</p>
+      <h3>🧪 Try it on your Mac with your own game copy</h3>
+      <p>The native ARM64/Metal host is open source. It contains <strong>no game files</strong>, and there is currently no verifiable 3D scene.</p>
     </div>
-    <a class="btn btn-primary btn-sm" href="https://github.com/pragyaangaur/VIctory-macOS" target="_blank" rel="noopener">Browse macOS repos ↗</a>
+    <a class="btn btn-primary btn-sm" href="https://github.com/deployjackson/Americas-Native-mac" target="_blank" rel="noopener">View repo on GitHub ↗</a>
   </section>
 
   <h2 style="max-width:900px;margin:34px auto 18px;font-size:1.4rem">Ranked efforts</h2>
 
-  <div id="rankings">
-    <!-- #1 -->
-    <section class="repo-card" id="halfwave50">
-      <a href="#halfwave50" class="rank-badge r1" title="Copy direct link to #halfwave50" aria-label="Direct link to #1">#1</a>
-      <div class="repo-body">
-        <div class="repo-header">
-          <h3>halfwave50</h3>
-          <span class="repo-tag open">Open Source</span>
-          <span class="repo-tag top">⚡ 38% · Overall leader</span>
-          <span class="repo-tag self">Community-reported</span>
-        </div>
-        <p class="byline">By halfwave50 · 14★ · M4 Pro 48 GB · 2.0 FPS driving (9-min median) · 3.1–3.4 FPS prison · status dated Nov 27, 2026</p>
-        <p class="repo-desc">Wine + D3DMetal fork. Its README reports the world loads with <strong>player control</strong>, saved games load including free roam, sunlight and shadows, characters and clothes, water reflections and the boat wake. Best reported speed is <code>4.9 FPS</code> in the boat cutscene at 1920×1080 and <code>2.0 FPS</code> while driving in play. A 10-row "Tested on" table lists M2–M5 Macs with frame times and commit hashes. Playable speed is still listed as not reached.</p>
-        <div class="team-progress-box">
-          <div class="team-progress-label"><span>Mac milestone: <strong>player control + saves + lit world, ~2 FPS (38%)</strong></span><span class="pct-num">38%</span></div>
-          <div class="team-progress-track"><div class="team-progress-fill" data-target="38"></div></div>
-          <div class="team-milestones">
-            <span class="m-chip done">✓ Player control reported</span>
-            <span class="m-chip done">✓ Saves / free roam load</span>
-            <span class="m-chip done">✓ Lit world + reflections</span>
-            <span class="m-chip done">✓ 10 Macs in test table</span>
-            <span class="m-chip blocked">✗ 30 FPS not reached</span>
-          </div>
-        </div>
-        <div class="repo-links">
-          <a class="btn btn-primary btn-sm" href="https://github.com/halfwave50/VIctory-macOS-halfwave50" target="_blank" rel="noopener">GitHub ↗</a>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/halfwave50/VIctory-macOS-halfwave50/issues/1" target="_blank" rel="noopener">Mac test reports ↗</a>
+  <section class="repo-card" id="project">
+    <a href="#project" class="rank-badge" title="Copy direct link to #project" aria-label="Direct link to #1">#1</a>
+    <div class="repo-body">
+      <div class="repo-header">
+        <h3>Americas Native mac</h3>
+        <span class="repo-tag open">Open Source</span>
+        <span class="repo-tag top">⚡ 12% · Only effort tracked</span>
+        <span class="repo-tag warn">No verified 3D</span>
+      </div>
+      <p class="byline">By deployjackson · ARM64 · binary ed7d5aa4… · run 20261127-164929-arm64 · verified Nov 27, 2026</p>
+      <p class="repo-desc">Native macOS host for the VICTORY recompiler, written in Rust with a direct Metal backend. The audited run opened <code>game_scarlett_master.exe</code>, emitted <code>1537 presents</code> and showed the <strong>account picker</strong> in captures with at most <code>171 colors</code>. It never opened <code>core_restofworld001</code>, <code>core_restofworld</code> or <code>story000</code>; its 61 DStorage paths are identical to those of a run on the older build. No 3D scene, movement or playability is established.</p>
+      <div class="team-progress-box">
+        <div class="team-progress-label"><span>Verified milestone: <strong>UI / account picker — 12% on the macOS scale</strong></span><span class="pct-num">12%</span></div>
+        <div class="team-progress-track"><div class="team-progress-fill" data-target="12"></div></div>
+        <div class="team-milestones">
+          <span class="m-chip done">✓ Rust + Metal builds</span>
+          <span class="m-chip done">✓ EXE mapped</span>
+          <span class="m-chip done">✓ 1537 presents</span>
+          <span class="m-chip done">✓ 171 colors / picker</span>
+          <span class="m-chip blocked">✗ core_restofworld = 0</span>
+          <span class="m-chip blocked">✗ story000 = 0</span>
+          <span class="m-chip blocked">✗ mesh = 0</span>
         </div>
       </div>
-    </section>
-
-    <!-- #2 -->
-    <section class="repo-card" id="metalvi">
-      <a href="#metalvi" class="rank-badge r2" title="Copy direct link to #metalvi" aria-label="Direct link to #2">#2</a>
-      <div class="repo-body">
-        <div class="repo-header">
-          <h3>Aoody743 / MetalVI</h3>
-          <span class="repo-tag open">Open Source</span>
-          <span class="repo-tag live">⚡ 34% · Opening mission reached</span>
-          <span class="repo-tag self">Community-reported</span>
-        </div>
-        <p class="byline">By Aoody743 · 5★ · M1 Max 64 GB · 1.2–2.5 FPS real 3D · status dated Nov 27, 2026</p>
-        <p class="repo-desc">Native Metal backend with zero-copy unified memory, measured on one M1 Max. Its status table reports boot, menus and loading screens at <code>20–30 FPS</code> on the D3DMetal path, the 3D world and opening mission reached, <code>99.3%</code> of compute dispatches fully bound on Metal, and <code>32,248 / 32,503</code> shaders converted. Drawing and presenting on Metal are marked in progress: the G-buffer is correct, but after lighting and post-processing the picture is mostly black. "Playable" is marked no.</p>
-        <div class="team-progress-box">
-          <div class="team-progress-label"><span>Mac milestone: in-game + opening mission, picture incomplete (34%)</span><span class="pct-num" style="color:#a792ff">34%</span></div>
-          <div class="team-progress-track"><div class="team-progress-fill" data-target="34" style="background:linear-gradient(90deg,#7a5cff,#ff4fa3)"></div></div>
-          <div class="team-milestones">
-            <span class="m-chip done">✓ Menus 20–30 FPS</span>
-            <span class="m-chip done">✓ 3D world + opening mission</span>
-            <span class="m-chip done">✓ 99.3% dispatches bound</span>
-            <span class="m-chip blocked">✗ Picture mostly black</span>
-            <span class="m-chip blocked">✗ 1.2–2.5 FPS real 3D</span>
-          </div>
-        </div>
-        <div class="repo-links">
-          <a class="btn btn-ghost btn-sm" href="https://github.com/Aoody743/MetalVI" target="_blank" rel="noopener">GitHub ↗</a>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/Aoody743/MetalVI#status-at-a-glance" target="_blank" rel="noopener">Status table ↗</a>
-        </div>
+      <div class="repo-links">
+        <a class="btn btn-primary btn-sm" href="https://github.com/deployjackson/Americas-Native-mac" target="_blank" rel="noopener">GitHub ↗</a>
+        <a class="btn btn-ghost btn-sm" href="#evidence">See measured blockers →</a>
       </div>
-    </section>
-
-    <!-- #3 -->
-    <section class="repo-card" id="pragyaangaur">
-      <a href="#pragyaangaur" class="rank-badge r3" title="Copy direct link to #pragyaangaur" aria-label="Direct link to #3">#3</a>
-      <div class="repo-body">
-        <div class="repo-header">
-          <h3>pragyaangaur</h3>
-          <span class="repo-tag open">Open Source</span>
-          <span class="repo-tag live">⚡ 24% · World on multiple Macs</span>
-          <span class="repo-tag self">Community-reported</span>
-        </div>
-        <p class="byline">By pragyaangaur · 283★ · most-starred macOS effort · testers on M2 Pro / M1 Max / M4 · status dated Nov 27, 2026</p>
-        <p class="repo-desc">CrossOver Wine + Rosetta 2 + Apple D3DMetal. Tester reports in issues <code>#50</code> and <code>#131</code> describe the prologue yard drawn recognisably on an M2 Pro, the first gameplay prompt reached, and the camera following keyboard stand-in pad input. An M1 Max stayed in the world for over 20 minutes; an M4 world frame fell from <code>2.9 s</code> to <code>0.88 s</code> with atomic lock rounds. The maintainer states that nobody has reached gameplay and world lighting is still broken.</p>
-        <div class="team-progress-box">
-          <div class="team-progress-label"><span>Mac milestone: in-game with broken lighting (24%)</span><span class="pct-num" style="color:#ff4fa3">24%</span></div>
-          <div class="team-progress-track"><div class="team-progress-fill" data-target="24" style="background:linear-gradient(90deg,#ff8a3d,#ff4fa3)"></div></div>
-          <div class="team-milestones">
-            <span class="m-chip done">✓ World on several Macs</span>
-            <span class="m-chip done">✓ Prologue prompt + camera input</span>
-            <span class="m-chip done">✓ 701 / 711 tests pass</span>
-            <span class="m-chip blocked">✗ Lighting broken</span>
-            <span class="m-chip blocked">✗ No verified gameplay</span>
-          </div>
-        </div>
-        <div class="repo-links">
-          <a class="btn btn-ghost btn-sm" href="https://github.com/pragyaangaur/VIctory-macOS" target="_blank" rel="noopener">GitHub ↗</a>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/pragyaangaur/VIctory-macOS/issues/50" target="_blank" rel="noopener">Tester reports ↗</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- #4 -->
-    <section class="repo-card" id="lakshan">
-      <a href="#lakshan" class="rank-badge" title="Copy direct link to #lakshan" aria-label="Direct link to #4">#4</a>
-      <div class="repo-body">
-        <div class="repo-header">
-          <h3>LakshanSivakumar</h3>
-          <span class="repo-tag open">Open Source</span>
-          <span class="repo-tag live">22% · Native Metal, no Wine</span>
-          <span class="repo-tag self">Community-reported</span>
-        </div>
-        <p class="byline">By LakshanSivakumar · 120★ · ~0.5–1 FPS in world · own area-based estimate 55% · status dated Nov 27, 2026</p>
-        <p class="repo-desc">Native port: no Wine, game code in process, GPU straight to Metal. The README reports menus at <code>30 FPS</code>, story mode load reaching the prologue, and a real but too-dark world with broken geometry at about one frame per second. Gameplay is marked "not yet". Its own 55% is an area-weighted judgement, not the comparable milestone score used on this board.</p>
-        <div class="team-progress-box">
-          <div class="team-progress-label"><span>Mac milestone: prologue reached, world picture incomplete (22%)</span><span class="pct-num">22%</span></div>
-          <div class="team-progress-track"><div class="team-progress-fill" data-target="22"></div></div>
-          <div class="team-milestones">
-            <span class="m-chip done">✓ Native ARM64 + Metal</span>
-            <span class="m-chip done">✓ Menus 30 FPS</span>
-            <span class="m-chip done">✓ Prologue reached</span>
-            <span class="m-chip blocked">✗ Gameplay not yet</span>
-            <span class="m-chip blocked">✗ ~1 FPS world</span>
-          </div>
-        </div>
-        <div class="repo-links">
-          <a class="btn btn-ghost btn-sm" href="https://github.com/LakshanSivakumar/Native-Victory-macOS" target="_blank" rel="noopener">GitHub ↗</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- #5 -->
-    <section class="repo-card" id="bitmango">
-      <a href="#bitmango" class="rank-badge" title="Copy direct link to #bitmango" aria-label="Direct link to #5">#5</a>
-      <div class="repo-body">
-        <div class="repo-header">
-          <h3>64bitMango</h3>
-          <span class="repo-tag open">Open Source</span>
-          <span class="repo-tag live">20% · Speed-focused fork</span>
-          <span class="repo-tag self">Community-reported</span>
-        </div>
-        <p class="byline">By 64bitMango · 12★ · M5 Pro · 201–209 ms/frame (~4.8–5 FPS) · status dated Nov 27, 2026</p>
-        <p class="repo-desc">Fork of pragyaangaur's macOS layer focused on correctness and speed under Wine, Rosetta 2 and D3DMetal. Its README reports the Series S profile with AMD's PC upscaler at <code>201–209 ms</code> per frame, about 5 FPS median on an M5 Pro, and says "still not playable". It also publishes frame record and replay tooling for timing experiments.</p>
-        <div class="team-progress-box">
-          <div class="team-progress-label"><span>Mac milestone: speed work on the loaded game (20%)</span><span class="pct-num">20%</span></div>
-          <div class="team-progress-track"><div class="team-progress-fill" data-target="20"></div></div>
-          <div class="team-milestones">
-            <span class="m-chip done">✓ Frame record / replay</span>
-            <span class="m-chip done">✓ ~5 FPS reported</span>
-            <span class="m-chip blocked">✗ Still not playable</span>
-          </div>
-        </div>
-        <div class="repo-links">
-          <a class="btn btn-ghost btn-sm" href="https://github.com/64bitMango/VIctory-macOS" target="_blank" rel="noopener">GitHub ↗</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- #6 -->
-    <section class="repo-card" id="aemonet">
-      <a href="#aemonet" class="rank-badge" title="Copy direct link to #aemonet" aria-label="Direct link to #6">#6</a>
-      <div class="repo-body">
-        <div class="repo-header">
-          <h3>AEMONET-Dev</h3>
-          <span class="repo-tag open">Open Source</span>
-          <span class="repo-tag live">18% · First scene rendered</span>
-          <span class="repo-tag self">Community-reported</span>
-        </div>
-        <p class="byline">By AEMONET-Dev · 2★ · M5 Max · 23 presented intervals · snapshot dated Nov 25, 2026</p>
-        <p class="repo-desc">Rendering experiments on the Series S first scene with public per-frame data. The README reports <strong>recognisable people and streets</strong>, 54 pipelines recompiled from a previously failing batch, 5 mesh-output overflows in one hot-cache run, and a median of <code>2.733 s</code> with p95 <code>4.195 s</code> between presented intervals with diagnostics on. Source branches, notes and the run index are published.</p>
-        <div class="team-progress-box">
-          <div class="team-progress-label"><span>Mac milestone: first scene with frame-time data (18%)</span><span class="pct-num">18%</span></div>
-          <div class="team-progress-track"><div class="team-progress-fill" data-target="18"></div></div>
-          <div class="team-milestones">
-            <span class="m-chip done">✓ Recognisable first scene</span>
-            <span class="m-chip done">✓ 54 pipelines recompiled</span>
-            <span class="m-chip done">✓ Per-frame data public</span>
-            <span class="m-chip blocked">✗ 30 FPS not reached</span>
-          </div>
-        </div>
-        <div class="repo-links">
-          <a class="btn btn-ghost btn-sm" href="https://github.com/AEMONET-Dev/gta-vi-macos-first-scene" target="_blank" rel="noopener">GitHub ↗</a>
-          <a class="btn btn-ghost btn-sm" href="https://github.com/AEMONET-Dev/gta-vi-macos-first-scene/blob/main/PROPOSAL.md" target="_blank" rel="noopener">English proposal ↗</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- #7 -->
-    <section class="repo-card" id="deployjackson">
-      <a href="#deployjackson" class="rank-badge" title="Copy direct link to #deployjackson" aria-label="Direct link to #7">#7</a>
-      <div class="repo-body">
-        <div class="repo-header">
-          <h3>deployjackson</h3>
-          <span class="repo-tag open">Open Source</span>
-          <span class="repo-tag live">12% · Verified from local logs</span>
-          <span class="repo-tag top">Locally checked</span>
-        </div>
-        <p class="byline">By deployjackson · 0★ · run 20261127-164929-arm64 · binary ed7d5aa4… · verified Nov 27, 2026</p>
-        <p class="repo-desc">Native VICTORY host in Rust + Metal, no Wine. This is the only row checked against local logs: <code>1537 presents</code>, account picker prompts in captures with at most <code>171 colors</code>, <code>61</code> identical DStorage opens, <code>0</code> <code>core_restofworld</code> and <code>0</code> <code>story000</code>, 3 pipeline binds, <code>mesh=0</code>, and <code>rc=134</code> with int3 + AV. No 3D scene, movement or playability is established.</p>
-        <div class="team-progress-box">
-          <div class="team-progress-label"><span>Mac milestone: UI / account picker only (12%)</span><span class="pct-num">12%</span></div>
-          <div class="team-progress-track"><div class="team-progress-fill" data-target="12"></div></div>
-          <div class="team-milestones">
-            <span class="m-chip done">✓ Rust + Metal builds</span>
-            <span class="m-chip done">✓ 1537 presents</span>
-            <span class="m-chip done">✓ UI / picker captured</span>
-            <span class="m-chip blocked">✗ No world files opened</span>
-            <span class="m-chip blocked">✗ mesh = 0</span>
-          </div>
-        </div>
-        <div class="repo-links">
-          <a class="btn btn-ghost btn-sm" href="https://github.com/deployjackson/Americas-Native-mac" target="_blank" rel="noopener">GitHub ↗</a>
-          <a class="btn btn-primary btn-sm" href="https://deployjackson.github.io/Americas-Native-mac/" target="_blank" rel="noopener">Older single-project tracker ↗</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- #8 -->
-    <section class="repo-card" id="metvl">
-      <a href="#metvl" class="rank-badge" title="Copy direct link to #metvl" aria-label="Direct link to #8">#8</a>
-      <div class="repo-body">
-        <div class="repo-header">
-          <h3>cloverfield11 / MetVL</h3>
-          <span class="repo-tag open">Open Source</span>
-          <span class="repo-tag live">9% · Native window + presents</span>
-          <span class="repo-tag self">Community-reported</span>
-        </div>
-        <p class="byline">By cloverfield11 · 1★ · M5 16 GB · 16,384+ presented frames · status dated Nov 27, 2026</p>
-        <p class="repo-desc">Fork running game code under Rosetta 2 with a native Cocoa <code>NSWindow</code> and <code>CAMetalLayer</code>. The README reports over <code>16,384</code> presented frames with no crashes and 20+ worker threads, but marks Phase 4 (D3D12 → Metal command translation) at <code>0%</code> and states the framebuffer remains empty.</p>
-        <div class="team-progress-box">
-          <div class="team-progress-label"><span>Mac milestone: first frame / presentation path (9%)</span><span class="pct-num">9%</span></div>
-          <div class="team-progress-track"><div class="team-progress-fill" data-target="9"></div></div>
-          <div class="team-milestones">
-            <span class="m-chip done">✓ 16,384 presents</span>
-            <span class="m-chip done">✓ Native AppKit window</span>
-            <span class="m-chip blocked">✗ D3D12 → Metal at 0%</span>
-            <span class="m-chip blocked">✗ Empty framebuffer</span>
-          </div>
-        </div>
-        <div class="repo-links">
-          <a class="btn btn-ghost btn-sm" href="https://github.com/cloverfield11/MetVL" target="_blank" rel="noopener">GitHub ↗</a>
-        </div>
-      </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <section class="card method" id="method">
     <h3>How the score works</h3>
-    <p><strong>Mac Milestone Score</strong> maps each project's own published status onto the shared recomp scale: 0% groundwork, 5% EXE runs, 9% first frame, 12% main menu / picker, 15% in-game, 22% shaders &amp; lighting, 36% 1st mission, 50% story mode, 68% 30 FPS, 85% performance, 100% stable release. The overall number is the leading effort's score, and the top-3 average is the mean of the first three rows.</p>
-    <p><strong>Community-reported:</strong> seven rows are taken from each project's README, status table or issue reports dated Nov 25–27, 2026. They were not reproduced here. <strong>Locally checked:</strong> the deployjackson row is the only one verified against local logs, captures and hashes. A score is an editorial mapping of published claims, <strong>not an independent measurement</strong>. Stars and push dates come from the GitHub API on Nov 27, 2026.</p>
+    <p><strong>Mac Milestone Score</strong> maps our verified state onto the shared recomp scale: 0% groundwork, 5% EXE runs, 9% first frame, 12% main menu / picker, 15% in-game, 22% shaders &amp; lighting, 36% 1st mission, 50% story mode, 68% 30 FPS, 85% performance, 100% stable release. Since this project has a single contributor, the overall score is simply the furthest milestone we can verify. No score from any other repository is used.</p>
+    <p><strong>Evidence standard:</strong> logs, captures, frame targets, hashes and timings from local runs. A milestone is never marked from a README claim alone. The score is an editorial mapping of that evidence, <strong>not an independent performance measurement</strong> of gameplay.</p>
   </section>
 
   <section class="card method" id="evidence">
-    <h3>What the evidence does and does not say</h3>
-    <p><strong>Reported and sourced:</strong> player control and saves (halfwave50), opening mission reached (MetalVI), prologue prompts and camera input (pragyaangaur), native Metal menus at 30 FPS (LakshanSivakumar), ~5 FPS frame times (64bitMango), a recognisable first scene with per-frame data (AEMONET-Dev), and 16,384 presents with an empty framebuffer (MetVL).</p>
-    <p><strong>Not established anywhere on this board:</strong> a verified 30 FPS 3D scene, completed gameplay, or a stable release. The highest reported real 3D speed is about 5 FPS in a light Series S profile, and every project's own status still says not playable. <strong>No playability is claimed.</strong></p>
+    <h3>What the evidence says</h3>
+    <p><strong>Measured blockers:</strong> 61 identical DStorage opens with 0 <code>core_restofworld</code> and 0 <code>story000</code>; AOT shader translation stops at 138000; only 3 <code>first bind pipeline</code> events and <code>mesh=0</code> across the audited draw summaries. Present pacing: p50 <code>0.034 s</code>, p95 <code>0.372 s</code>, p99 <code>1.054 s</code>, peak <code>43.299 s</code>, with 5 gaps over 5 s. The run ends with <code>rc=134</code>, an <code>int3</code> and a secondary AV.</p>
+    <p><strong>Not established:</strong> a 3D world, movement, camera input, playability, 30 FPS or a stable release. <strong>No playability is claimed.</strong></p>
   </section>
 </main>
 
 <footer class="footer">
   <div class="container">
-    <span>gta6mac · macOS effort leaderboard</span>
-    <span>Sources: project READMEs, issues and local logs · updated Nov 27, 2026</span>
+    <span>gta6mac · Americas Native mac progress tracker</span>
+    <span>Sources: local logs, captures and hashes · updated Nov 27, 2026</span>
   </div>
 </footer>
 <div id="copy-toast" role="status" aria-live="polite"></div>
@@ -590,11 +348,11 @@ document.addEventListener("DOMContentLoaded", function () {
     toast.classList.add("show");
     setTimeout(function () { toast.classList.remove("show"); }, 2200);
   }
-  document.querySelectorAll(".rank-badge").forEach(function (badge) {
+  var badge = document.querySelector(".rank-badge");
+  if (badge) {
     badge.addEventListener("click", function (e) {
       e.preventDefault();
       var id = badge.getAttribute("href");
-      if (!id) return;
       var url = window.location.origin + window.location.pathname + id;
       if (navigator.clipboard) {
         navigator.clipboard.writeText(url).then(function () { showToast("Link copied"); });
@@ -602,7 +360,7 @@ document.addEventListener("DOMContentLoaded", function () {
         showToast("Link: " + url);
       }
     });
-  });
+  }
 });
 </script>
 </body>
