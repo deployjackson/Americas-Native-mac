@@ -163,7 +163,15 @@ fn start_timer() {
             });
             loop {
                 std::thread::sleep(period);
-                if let Some(t) = lock().as_mut() {
+                // This maintenance thread must never queue ahead of a title submission. If a
+                // guest thread is recording or submitting a large batch, let it finish and retry
+                // on the next tick instead of becoming another waiter on TITLE.
+                let mut guard = match TITLE.try_lock() {
+                    Ok(guard) => guard,
+                    Err(std::sync::TryLockError::Poisoned(error)) => error.into_inner(),
+                    Err(std::sync::TryLockError::WouldBlock) => continue,
+                };
+                if let Some(t) = guard.as_mut() {
                     refresh(&mut t.0);
                 }
             }

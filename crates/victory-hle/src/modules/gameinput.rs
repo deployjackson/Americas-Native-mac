@@ -8,12 +8,12 @@
 // would trust.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::ffi::c_void;
 use std::ops::Deref;
 use std::ptr::NonNull;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
-use std::sync::{Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, LazyLock, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::ThreadId;
 use std::time::{Duration, Instant};
 
@@ -60,6 +60,15 @@ const DEVICES: usize = PADS + 2;
 /// Readings kept per device for next/previous lookups.
 const HISTORY: usize = 32;
 const POLL: Duration = Duration::from_millis(8);
+static INPUT_POLLER: OnceLock<std::thread::Thread> = OnceLock::new();
+
+/// Wake the GameInput reader as soon as a host input state changes; the timed park remains as a
+/// fallback for devices and scripted input that do not have an event callback.
+fn wake_input_poller() {
+    if let Some(thread) = INPUT_POLLER.get() {
+        thread.unpark();
+    }
+}
 
 /// The keyboard's stand-in gamepad (virtual key, button); README lists it.
 /// Sticks: W/A/S/D left, I/J/K/L right; triggers Z and C. On the macOS host
@@ -296,6 +305,22 @@ impl Reading {
     }
 }
 
+/// Log each reading once per query/getter when input tracing is explicitly enabled.
+fn trace_reading(method: u8, reading: &Reading) -> bool {
+    static ENABLED: LazyLock<bool> =
+        LazyLock::new(|| {
+            std::env::var_os("VICTORY_INPUT_LOG").is_some()
+                || std::env::var_os("VICTORY_INPUT_CALLER_LOG").is_some()
+        });
+    static SEEN: LazyLock<Mutex<HashSet<(u8, usize, u64)>>> =
+        LazyLock::new(|| Mutex::new(HashSet::new()));
+    *ENABLED
+        && SEEN
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert((method, reading.device as usize, reading.sequence))
+}
+
 /// A counted reference to a reading.
 struct Ref(NonNull<Reading>);
 
@@ -440,12 +465,13 @@ impl Hub {
     fn start(source: Box<dyn Source>) -> &'static Hub {
         let hub = Hub::new(source);
         hub.poll();
-        std::thread::spawn(move || {
+        let poller = std::thread::spawn(move || {
             loop {
-                std::thread::sleep(POLL);
+                std::thread::park_timeout(POLL);
                 hub.poll();
             }
         });
+        let _ = INPUT_POLLER.set(poller.thread().clone());
         hub
     }
 
@@ -537,7 +563,9 @@ impl State {
             self.update(devices, slot, pad.map(Value::Pad), now, &mut events);
         }
         let fallback = (!any_pad).then(|| {
-            let keyboard = fallback(&keys);
+            // The stand-in pad also carries a live Game Controller on macOS;
+            // reading only the keys here drops its buttons and analog axes.
+            let keyboard = stand_in_pad(&keys);
             Value::Pad(mouse.map_or(keyboard, |m| merge_pad(keyboard, m)))
         });
         self.update(devices, FALLBACK, fallback, now, &mut events);
@@ -594,7 +622,9 @@ impl State {
 /// Debugging aid: `VICTORY_KEYS=<seconds>:<key>,...` holds each key for
 /// 0.2 s that long after input starts, with or without focus. A key is a
 /// letter, a digit, or `Enter`, `Esc`, `Tab`, `Back`, `Up`, `Down`,
-/// `Left`, `Right` (the stand-in pad's table maps them to buttons).
+/// `Left`, `Right` (the stand-in pad's table maps them to buttons). With
+/// `VICTORY_KEYS_LOG=1`, each held key is traced once with its scheduled time.
+/// `VICTORY_KEYS_HOLD_MS` overrides the 200 ms hold (clamped to 1-60000 ms).
 #[cfg(any(not(windows), feature = "diagnostics"))]
 fn scripted() -> Vec<u8> {
     static SCRIPT: LazyLock<(Instant, Vec<(Duration, u8)>)> = LazyLock::new(|| {
@@ -622,11 +652,31 @@ fn scripted() -> Vec<u8> {
         });
         (Instant::now(), keys.collect())
     });
+    static TRACE: LazyLock<bool> = LazyLock::new(|| std::env::var_os("VICTORY_KEYS_LOG").is_some());
+    static HOLD: LazyLock<Duration> = LazyLock::new(|| {
+        std::env::var("VICTORY_KEYS_HOLD_MS")
+            .ok()
+            .and_then(|value| value.parse::<u64>().ok())
+            .map(|ms| Duration::from_millis(ms.clamp(1, 60_000)))
+            .unwrap_or_else(|| Duration::from_millis(200))
+    });
+    static LOGGED: LazyLock<Mutex<std::collections::HashSet<(Duration, u8)>>> =
+        LazyLock::new(Default::default);
     let (start, keys) = &*SCRIPT;
     let now = start.elapsed();
     keys.iter()
-        .filter(|&&(at, _)| (at..at + Duration::from_millis(200)).contains(&now))
-        .map(|&(_, vk)| vk)
+        .filter(|&&(at, _)| (at..at + *HOLD).contains(&now))
+        .map(|&(at, vk)| {
+            if *TRACE
+                && LOGGED
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .insert((at, vk))
+            {
+                tracing::info!(seconds = at.as_secs_f64(), vk, "scripted key");
+            }
+            vk
+        })
         .collect()
 }
 
@@ -1000,8 +1050,13 @@ pub mod mac {
 
     /// Pad `slot` (0 to 3) is `pad`, or gone.
     pub fn set_pad(slot: usize, pad: Option<Pad>) {
-        if let Some(p) = PADS.lock().unwrap_or_else(PoisonError::into_inner).get_mut(slot) {
-            *p = pad;
+        let changed = PADS.lock().unwrap_or_else(PoisonError::into_inner)
+            .get_mut(slot)
+            .is_some_and(|p| {
+                if *p == pad { false } else { *p = pad; true }
+            });
+        if changed {
+            super::wake_input_poller();
         }
     }
 
@@ -1017,6 +1072,8 @@ pub mod mac {
         if down {
             keys.push(key);
         }
+        drop(keys);
+        super::wake_input_poller();
     }
 
     /// Every key up (the window lost focus).
@@ -1024,6 +1081,8 @@ pub mod mac {
         KEYS.lock().unwrap_or_else(PoisonError::into_inner).clear();
         let mut m = MOUSE.lock().unwrap_or_else(PoisonError::into_inner);
         *m = (0.0, 0.0, 0, false);
+        drop(m);
+        super::wake_input_poller();
     }
 
     /// The mouse moved by (dx, dy) points (down positive).
@@ -1031,6 +1090,8 @@ pub mod mac {
         let mut m = MOUSE.lock().unwrap_or_else(PoisonError::into_inner);
         m.0 += dx as f32;
         m.1 += dy as f32;
+        drop(m);
+        super::wake_input_poller();
     }
 
     /// Mouse button `button` (0 left, 1 right, 2 middle) went down or up.
@@ -1041,6 +1102,8 @@ pub mod mac {
         } else {
             m.2 &= !(1 << button);
         }
+        drop(m);
+        super::wake_input_poller();
     }
 
     /// Whether mouse motion turns the right stick (the app hides and holds
@@ -1168,6 +1231,16 @@ extern "system" fn current_reading(
         sequence = found.map(|r| r.sequence),
         "current reading"
     );
+    if let Some(reading) = found.filter(|reading| trace_reading(0, reading)) {
+        tracing::info!(
+            kind = format_args!("{kind:#x}"),
+            query_device = ?hub.index(device),
+            reading_device = ?hub.index(reading.device),
+            sequence = reading.sequence,
+            guest_caller = ?victory_rt::current_guest_caller(),
+            "GameInput current reading returned"
+        );
+    }
     hand(out, found)
 }
 
@@ -1578,6 +1651,18 @@ extern "system" fn key_state(this: *const Reading, count: u32, out: *mut KeyStat
     let n = keys.len().min(count as usize);
     // SAFETY: the title passes room for `count` keys.
     unsafe { std::ptr::copy_nonoverlapping(keys.as_ptr(), out, n) };
+    let reading = reading(this);
+    if trace_reading(1, reading) {
+        let virtual_keys: Vec<u8> = keys.iter().map(|key| key.virtual_key).collect();
+        tracing::info!(
+            device = reading.device as usize,
+            sequence = reading.sequence,
+            count = n,
+            ?virtual_keys,
+            guest_caller = ?victory_rt::current_guest_caller(),
+            "GameInput key state read"
+        );
+    }
     n as u32
 }
 extern "system" fn gamepad_state(this: *const Reading, out: *mut PadState) -> bool {
@@ -1585,6 +1670,17 @@ extern "system" fn gamepad_state(this: *const Reading, out: *mut PadState) -> bo
         Value::Pad(state) if !out.is_null() => {
             // SAFETY: checked non-null.
             unsafe { out.write(*state) };
+            let reading = reading(this);
+            if trace_reading(2, reading) {
+                tracing::info!(
+                    device = reading.device as usize,
+                    sequence = reading.sequence,
+                    buttons = format_args!("{:#x}", state.buttons),
+                    a = state.buttons & A != 0,
+                    guest_caller = ?victory_rt::current_guest_caller(),
+                    "GameInput gamepad state read"
+                );
+            }
             true
         }
         _ => false,

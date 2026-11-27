@@ -1,4 +1,4 @@
-//! The window of the native macOS host: an `NSWindow` (1920x1080 content, "Americas Native mac") whose view
+//! The window of the native macOS host: an `NSWindow` (1280x720 content, "Americas Native mac") whose view
 //! is the `CAMetalLayer` the GPU presents into, driven by an AppKit event loop on the process
 //! main thread while the title runs on its own threads. Closing the window ends the process.
 //!
@@ -23,6 +23,10 @@ use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 /// Content size in points.
 pub const WIDTH: usize = 1920;
 pub const HEIGHT: usize = 1080;
+/// Host window size in points. The Metal drawable remains `WIDTH` x `HEIGHT`, so this only changes
+/// the size of the on-screen window; the title's rendering and presentation resolution stay put.
+const WINDOW_WIDTH: usize = 1280;
+const WINDOW_HEIGHT: usize = 720;
 
 /// Shows a window over `layer` (a `CAMetalLayer`) and runs `title` on a thread of its own until
 /// it returns, or the window is closed (then the process exits). Call on the main thread.
@@ -85,26 +89,34 @@ unsafe fn open(layer: *mut std::ffi::c_void) -> Result<Retained<AnyObject>> {
         let _: () = msg_send![&*item, setSubmenu: &*menu];
         let _: () = msg_send![app, setMainMenu: &*menubar];
 
-        let rect = NSRect::new(
+        let window_rect = NSRect::new(
             NSPoint::new(0.0, 0.0),
-            NSSize::new(WIDTH as f64, HEIGHT as f64),
+            NSSize::new(WINDOW_WIDTH as f64, WINDOW_HEIGHT as f64),
         );
         // titled | closable | miniaturizable | resizable; buffered.
         let window: Retained<AnyObject> = msg_send![
             msg_send![class!(NSWindow), alloc],
-            initWithContentRect: rect,
+            initWithContentRect: window_rect,
             styleMask: 15usize,
             backing: 2usize,
             defer: Bool::NO
         ];
+        // The window can be visible for several seconds before the title produces its first
+        // frame. Give both the window and the Metal layer a defined black backing so macOS never
+        // exposes uninitialized layer contents during startup.
+        let black: *mut AnyObject = msg_send![class!(NSColor), blackColor];
+        let black_cg: *const std::ffi::c_void = msg_send![black, CGColor];
+        let _: () = msg_send![&*window, setBackgroundColor: black];
         let _: () = msg_send![&*window, setTitle: &*NSString::from_str("Americas Native mac")];
         // The view hosts our layer: set the layer first, then ask for layers.
         let view: *mut AnyObject = msg_send![&*window, contentView];
         let layer = layer.cast::<AnyObject>();
-        let _: () = msg_send![layer, setFrame: rect];
+        let _: () = msg_send![layer, setOpaque: Bool::YES];
+        let _: () = msg_send![layer, setBackgroundColor: black_cg];
+        let _: () = msg_send![layer, setFrame: window_rect];
         let _: () = msg_send![layer, setAutoresizingMask: 18u32]; // width and height sizable
-        let _: () = msg_send![view, setLayer: layer];
         let _: () = msg_send![view, setWantsLayer: Bool::YES];
+        let _: () = msg_send![view, setLayer: layer];
         let _: () = msg_send![&*window, setAcceptsMouseMovedEvents: Bool::YES];
         let _: () = msg_send![&*window, center];
         let _: () = msg_send![&*window, makeKeyAndOrderFront: std::ptr::null::<AnyObject>()];
@@ -328,6 +340,9 @@ unsafe fn event_loop(window: &AnyObject, finished: impl Fn() -> bool) {
     let mode = NSString::from_str("kCFRunLoopDefaultMode"); // NSDefaultRunLoopMode
     let mut input = crate::input::Input::default();
     let mut hud = Hud::default();
+    // Drain a bounded batch so a backlog of pointer/scroll events cannot leave key events
+    // waiting one 10 ms window-loop turn at a time.
+    const EVENT_BATCH_LIMIT: usize = 128;
     loop {
         let go_on = autoreleasepool(|_| {
             // SAFETY: AppKit calls on the main thread.
@@ -335,15 +350,20 @@ unsafe fn event_loop(window: &AnyObject, finished: impl Fn() -> bool) {
                 let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
                 let until: *mut AnyObject =
                     msg_send![class!(NSDate), dateWithTimeIntervalSinceNow: 0.01f64];
-                let event: *mut AnyObject = msg_send![
-                    app,
-                    nextEventMatchingMask: u64::MAX,
-                    untilDate: until,
-                    inMode: &*mode,
-                    dequeue: Bool::YES
-                ];
-                if !event.is_null() && !input.event(window, event) {
-                    let _: () = msg_send![app, sendEvent: event];
+                for _ in 0..EVENT_BATCH_LIMIT {
+                    let event: *mut AnyObject = msg_send![
+                        app,
+                        nextEventMatchingMask: u64::MAX,
+                        untilDate: until,
+                        inMode: &*mode,
+                        dequeue: Bool::YES
+                    ];
+                    if event.is_null() {
+                        break;
+                    }
+                    if !input.event(window, event) {
+                        let _: () = msg_send![app, sendEvent: event];
+                    }
                 }
                 input.tick(window);
                 hud.tick(window);
