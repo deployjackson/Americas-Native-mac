@@ -278,6 +278,11 @@ pub fn run(
     // The manifest names the title and its storage quota; the console's
     // fixed drives are the package as `G:` and temporary files `T:`.
     let cfg = victory_core::Config::load()?;
+    // The dedicated resource cache is optional: if its folder or space query
+    // fails, every resource keeps using the original path.
+    if let Err(e) = victory_core::resource_cache::ResourceCache::open() {
+        tracing::warn!(error = %e, "resource cache unavailable");
+    }
     let native_shader_cache = cfg.cache_subdir("native-shaders")?;
     let _ = victory_gpu::shader_cache::use_native_shader_cache(
         native_shader_cache,

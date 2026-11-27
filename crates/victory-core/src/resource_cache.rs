@@ -1,0 +1,182 @@
+//! A dedicated, rebuildable cache root for prepared resources.
+//!
+//! This is storage bookkeeping only: it chooses a folder outside the source
+//! tree, separates persistent metadata from temporary data, and caps what may
+//! be written using the space the volume actually has free. Later phases put
+//! entries through the existing content-addressed store; this module never
+//! opens a title file and never changes the title's own storage.
+
+use std::env;
+use std::ffi::OsStr;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+
+use crate::policy::ensure_outside_repo;
+
+/// Bumped when the layout or an entry encoding changes.
+pub const FORMAT_VERSION: u32 = 1;
+/// Metadata small enough to keep between launches.
+pub const PERSISTENT_DIR: &str = "persistent";
+/// Large intermediate data that is safe to delete on exit.
+pub const TEMPORARY_DIR: &str = "temporary";
+/// Sixty percent of free space, less this margin for changes made meanwhile.
+pub const SAFETY_MARGIN_BYTES: u64 = 512 * 1024 * 1024;
+const BUDGET_PERCENT: u128 = 60;
+
+/// Whether the resource cache is wanted. `VICTORY_RESOURCE_CACHE=0` disables
+/// it without changing any other cache.
+pub fn enabled() -> bool {
+    env::var_os("VICTORY_RESOURCE_CACHE").is_none_or(|v| v != OsStr::new("0"))
+}
+
+/// The cache root: an explicit override, else a macOS user cache folder.
+///
+/// The title installation and its persistent storage are never touched. The
+/// result is checked against the repository policy before it is created.
+pub fn root() -> Result<PathBuf> {
+    if let Some(dir) = env::var_os("VICTORY_RESOURCE_CACHE_DIR").filter(|v| !v.is_empty()) {
+        return Ok(PathBuf::from(dir));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let home = env::var_os("HOME")
+            .filter(|v| !v.is_empty())
+            .context("HOME is not set; set VICTORY_RESOURCE_CACHE_DIR")?;
+        return Ok(PathBuf::from(home)
+            .join("Library")
+            .join("Caches")
+            .join("AmericasNative"));
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let base = env::var_os("LOCALAPPDATA")
+            .filter(|v| !v.is_empty())
+            .or_else(|| env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()))
+            .or_else(|| {
+                env::var_os("HOME")
+                    .filter(|v| !v.is_empty())
+                    .map(|h| PathBuf::from(h).join(".cache"))
+            })
+            .context("no user cache directory; set VICTORY_RESOURCE_CACHE_DIR")?;
+        Ok(PathBuf::from(base).join("AmericasNative"))
+    }
+}
+
+/// Bytes any user or process can still write on the volume holding `dir`.
+///
+/// On macOS this is `statfs` (`f_bavail * f_bsize`), the same limit the
+/// Finder uses for available space; it is queried again on every refresh.
+#[cfg(target_os = "macos")]
+pub fn free_space(dir: &Path) -> Result<u64> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+
+    let path = CString::new(dir.as_os_str().as_bytes())
+        .context("cache path contains a NUL byte")?;
+    let mut info: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: a NUL-terminated path and an output of the right type.
+    if unsafe { libc::statfs(path.as_ptr(), &mut info) } == 0 {
+        let bytes = (info.f_bavail as u128).saturating_mul(info.f_bsize as u128);
+        Ok(bytes.min(u64::MAX as u128) as u64)
+    } else {
+        Err(std::io::Error::last_os_error())
+            .with_context(|| format!("querying free space under {}", dir.display()))
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn free_space(_dir: &Path) -> Result<u64> {
+    Ok(u64::MAX)
+}
+
+/// Maximum cache size for a volume with `free` bytes available: 60 % of free
+/// space, minus a safety margin, never negative and never above `u64::MAX`.
+pub fn budget(free: u64) -> u64 {
+    let raw = ((free as u128 * BUDGET_PERCENT) / 100).min(u64::MAX as u128) as u64;
+    raw.saturating_sub(SAFETY_MARGIN_BYTES)
+}
+
+fn used_bytes(dir: &Path) -> u64 {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return 0;
+    };
+    entries.flatten().fold(0u64, |total, entry| {
+        let path = entry.path();
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_dir() => total.saturating_add(used_bytes(&path)),
+            Ok(meta) => total.saturating_add(meta.len()),
+            Err(_) => total,
+        }
+    })
+}
+
+/// The opened cache layout and the budget measured when it was opened.
+#[derive(Debug, Clone)]
+pub struct ResourceCache {
+    pub root: PathBuf,
+    pub persistent: PathBuf,
+    pub temporary: PathBuf,
+    pub version: u32,
+    pub free_bytes: u64,
+    pub budget_bytes: u64,
+}
+
+impl ResourceCache {
+    /// Creates the two categories of storage and measures the volume. Any
+    /// failure disables the cache; callers must keep using the original path.
+    pub fn open() -> Result<Self> {
+        if !enabled() {
+            anyhow::bail!("resource cache disabled by VICTORY_RESOURCE_CACHE=0");
+        }
+        let root = root()?;
+        ensure_outside_repo(&root)?;
+        let persistent = root.join(PERSISTENT_DIR);
+        let temporary = root.join(TEMPORARY_DIR);
+        for dir in [&root, &persistent, &temporary] {
+            fs::create_dir_all(dir)
+                .with_context(|| format!("creating {}", dir.display()))?;
+        }
+        let free_bytes = free_space(&root)?;
+        let budget_bytes = budget(free_bytes);
+        let cache = Self {
+            root,
+            persistent,
+            temporary,
+            version: FORMAT_VERSION,
+            free_bytes,
+            budget_bytes,
+        };
+        tracing::info!(
+            root = %cache.root.display(),
+            version = cache.version,
+            free_bytes = cache.free_bytes,
+            budget_bytes = cache.budget_bytes,
+            "resource cache"
+        );
+        Ok(cache)
+    }
+
+    /// Recomputes the budget, for use before a long preparation phase.
+    pub fn refresh(&mut self) -> Result<()> {
+        self.free_bytes = free_space(&self.root)?;
+        self.budget_bytes = budget(self.free_bytes);
+        Ok(())
+    }
+
+    /// Bytes currently held by this cache, including both categories.
+    pub fn used_bytes(&self) -> u64 {
+        used_bytes(&self.root)
+    }
+
+    /// Bytes that may still be written without exceeding the budget.
+    pub fn remaining_bytes(&self) -> u64 {
+        self.budget_bytes.saturating_sub(self.used_bytes())
+    }
+
+    /// Whether an entry of `bytes` fits under the current budget.
+    pub fn can_admit(&self, bytes: u64) -> bool {
+        bytes <= self.remaining_bytes()
+    }
+}

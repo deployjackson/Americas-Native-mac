@@ -348,6 +348,25 @@ Locale is "C" only (`setlocale` rejects anything else; `localeconv` is the C loc
 
 Guess: a 1.1 blob is returned as the 1.0 description, its range and root descriptor flags dropped, which is believed to be what Microsoft's 1.0 deserializer does. The Windows test `we_read_the_hosts_blobs_as_it_does` has Microsoft's serializer write 1.0 and 1.1 blobs, compares Microsoft's reader and ours on them, and settles it. Microsoft's blobs are DXBC containers with an `RTS0` part, which ours reads by the same path; our serializer writes a bare `RTS0`, which only our reader is given.
 
+## Resource cache root and budget
+
+`victory_core::resource_cache` owns a cache root separate from both the title
+installation and its persistent storage. On macOS the default is
+`~/Library/Caches/AmericasNative`, with `persistent/` for small metadata that
+may be reused in a later launch and `temporary/` for large intermediates that
+a later phase deletes on exit. `VICTORY_RESOURCE_CACHE_DIR` overrides the
+root; `VICTORY_RESOURCE_CACHE=0` disables the whole cache without changing
+the existing shader caches. As every derived folder, it is rejected if it is
+inside the source tree.
+
+At each launch `statfs` reports the bytes still writable on the volume that
+holds the root (`f_bavail * f_bsize`). The budget is 60 % of that figure less
+a 512 MiB safety margin, floored at zero; it is not reserved on disk.
+`ResourceCache::refresh` recomputes it before long work, and `can_admit`
+prevents later phases from writing past it. This phase only creates the
+folders, logs the measured free space and budget, and leaves every resource
+on the original path; no loading improvement is claimed yet.
+
 ## Bring-up diagnostics (native path)
 
 Off by default, environment variables of the host process:
