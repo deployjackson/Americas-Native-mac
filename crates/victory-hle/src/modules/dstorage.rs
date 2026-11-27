@@ -180,6 +180,12 @@ const MMAP_MIN: u64 = 1 << 20;
 /// Above this the request is streaming data, which `pread` already handles well.
 #[cfg(target_os = "macos")]
 const MMAP_MAX_READ: usize = 4096;
+/// A mapped read this small can be copied under the scheduler lock instead of
+/// waking a worker; only enabled by `VICTORY_DSTORAGE_INLINE_SMALL_READS=1`.
+#[cfg(target_os = "macos")]
+const INLINE_MAX_READ: usize = 64;
+#[cfg(target_os = "macos")]
+static INLINE_HITS: AtomicU64 = AtomicU64::new(0);
 
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
@@ -226,6 +232,36 @@ fn mmap_enabled() -> bool {
 /// Small reads served from a mapping, and those that fell back to `pread`, since the last summary.
 static MMAP_HITS: AtomicU64 = AtomicU64::new(0);
 static MMAP_MISSES: AtomicU64 = AtomicU64::new(0);
+
+#[cfg(target_os = "macos")]
+fn inline_small_reads_enabled() -> bool {
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    *ENABLED.get_or_init(|| {
+        std::env::var_os("VICTORY_DSTORAGE_INLINE_SMALL_READS").is_some_and(|v| v != "0")
+    })
+}
+
+/// A submitted read that can finish at submit time without waking a worker.
+/// Only raw file reads of a mapping that already exists qualify; a mapping
+/// that has never been touched is left to a worker so a possible page fault
+/// never blocks the title's submit path.
+#[cfg(target_os = "macos")]
+fn can_inline_read(request: &Request) -> bool {
+    if !inline_small_reads_enabled()
+        || request.options != 0
+        || request.source.is_null()
+        || request.destination.is_null()
+    {
+        return false;
+    }
+    let size = request.source_size as usize;
+    if size == 0 || size > INLINE_MAX_READ || size != request.destination_size as usize {
+        return false;
+    }
+    // SAFETY: a file object we created; the title keeps it open until completion.
+    let file = unsafe { &*request.source.cast::<Instance<File>>() };
+    file.state.mapped_ready(request.offset, size)
+}
 
 // The factory.
 
@@ -452,6 +488,18 @@ impl File {
         (end <= map.len).then(|| unsafe {
             std::slice::from_raw_parts(map.ptr.cast::<u8>().add(start), len)
         })
+    }
+
+    /// Whether a range is already mapped, without creating a mapping under the
+    /// scheduler lock or touching a page that might fault.
+    fn mapped_ready(&self, offset: u64, len: usize) -> bool {
+        let Some(map) = self.map.get().and_then(|map| map.as_ref()) else {
+            return false;
+        };
+        let Ok(start) = usize::try_from(offset) else {
+            return false;
+        };
+        start.checked_add(len).is_some_and(|end| end <= map.len)
     }
 }
 
@@ -770,6 +818,10 @@ impl Lanes {
         if elapsed.as_secs() >= 5 {
             let waiting: usize = self.lanes.values().map(|l| l.reads.len()).sum();
             let reading = READING.swap(0, Ordering::Relaxed) as f64 / 1e9;
+            #[cfg(target_os = "macos")]
+            let inline_hits = INLINE_HITS.swap(0, Ordering::Relaxed);
+            #[cfg(not(target_os = "macos"))]
+            let inline_hits = 0;
             tracing::info!(
                 requests = *requests,
                 mb_per_s = format_args!("{:.1}", *bytes as f64 / elapsed.as_secs_f64() / 1e6),
@@ -782,6 +834,7 @@ impl Lanes {
                 page_destinations = std::mem::take(&mut self.pages),
                 mmap_hits = MMAP_HITS.swap(0, Ordering::Relaxed),
                 mmap_misses = MMAP_MISSES.swap(0, Ordering::Relaxed),
+                inline_hits,
                 waiting,
                 "dstorage: last {:.1} s",
                 elapsed.as_secs_f64()
@@ -834,6 +887,43 @@ impl Lanes {
                 lane.failures.insert(job.seq, hr);
             }
             lane.flush();
+        }
+    }
+
+    /// Completes raw mapped reads at the front of a lane at submit time.
+    /// Stopping at the first ineligible read keeps completion in queue order;
+    /// a status entry still waits for every earlier read and failure.
+    #[cfg(target_os = "macos")]
+    fn inline_ready(&mut self, id: u64) {
+        loop {
+            let Some(lane) = self.lanes.get_mut(&id) else {
+                return;
+            };
+            let Some(&(seq, request)) = lane.reads.front() else {
+                return;
+            };
+            if !can_inline_read(&request) {
+                return;
+            }
+            lane.reads.pop_front();
+            let started = std::time::Instant::now();
+            let result = execute(&request);
+            let job = Job {
+                lane: id,
+                seq,
+                request,
+                staging: 0,
+            };
+            if let Err(hr) = result {
+                if let Some(lane) = self.lanes.get_mut(&id) {
+                    lane.failures.insert(seq, hr);
+                }
+            }
+            self.count(&job, started);
+            INLINE_HITS.fetch_add(1, Ordering::Relaxed);
+            if let Some(lane) = self.lanes.get_mut(&id) {
+                lane.flush();
+            }
         }
     }
 
@@ -892,7 +982,13 @@ impl Lanes {
                 Command::Status(status) => lane.statuses.push_back((seq, status)),
             }
         }
-        lane.flush();
+        #[cfg(target_os = "macos")]
+        if inline_small_reads_enabled() {
+            self.inline_ready(id);
+        }
+        if let Some(lane) = self.lanes.get_mut(&id) {
+            lane.flush();
+        }
     }
 }
 
